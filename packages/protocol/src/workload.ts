@@ -11,7 +11,7 @@ export const jobSpec = z.object({
   priority: z.number().int().positive().optional(),
   /** Total attempts allowed, including the first. */
   maxAttempts: z.number().int().positive(),
-  /** The job throws on purpose on this many attempts before it succeeds. */
+  /** The job throws on purpose on this many attempts. If that is all of them, it must end up failed. */
   failFirst: z.number().int().nonnegative(),
   /** Jobs sharing a key should be collapsed into one. */
   dedupKey: z.string().optional(),
@@ -85,7 +85,7 @@ export function generateWorkload(p: WorkloadParams): Workload {
           rng.int(500, 5000),
           rng.chance(0.2),
           rng.int(1, 5),
-          rng.chance(0.15) ? rng.int(1, 3) : 0,
+          rng.chance(0.2) ? rng.int(1, 4) : 0,
           rng.chance(0.1),
         ];
         if (has('delay') && delay) job.delayMs = delayMs;

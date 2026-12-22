@@ -32,7 +32,7 @@ export interface ControlAdapter {
   setup(workload: Workload): Promise<void>;
   enqueue?(job: JobSpec, workload: JobsWorkload): Promise<Accepted>;
   startWorkflow?(workflow: WorkflowSpec, workload: WorkflowsWorkload): Promise<Accepted>;
-  /** What the system itself says about each item. Omitted items count as unknown. */
+  /** What the system itself says about each of up to 1,000 items. Omitted items count as unknown. */
   finalStates(items: readonly (JobSpec | WorkflowSpec)[]): Promise<Map<string, FinalState>>;
   teardown(): Promise<void>;
 }
@@ -94,7 +94,19 @@ export function serveControl(adapter: ControlAdapter): void {
     }
   };
 
-  const states = () => adapter.finalStates([...sent.values()]);
+  /** Completed and failed are final, so each item is asked about only until it gets there. */
+  const settled = new Map<string, FinalState>();
+  const states = async () => {
+    const open = [...sent.values()].filter((item) => !settled.has(item.id));
+    const found = new Map<string, FinalState>(settled);
+    for (let i = 0; i < open.length; i += 1000) {
+      for (const [id, state] of await adapter.finalStates(open.slice(i, i + 1000))) {
+        found.set(id, state);
+        if (state === 'completed' || state === 'failed') settled.set(id, state);
+      }
+    }
+    return found;
+  };
 
   const handlers: Record<ControlOperation, (body: unknown) => Promise<unknown>> = {
     capabilities: () =>
@@ -113,6 +125,13 @@ export function serveControl(adapter: ControlAdapter): void {
     },
     start_workload: () => {
       if (!workload) throw new Error('call setup first');
+      const limit = workload.kind === 'jobs' ? workload.concurrencyLimit : undefined;
+      record({
+        op: 'marker',
+        phase: 'ok',
+        id: 'workload',
+        data: { kind: workload.kind, ...(limit === undefined ? {} : { concurrencyLimit: limit }) },
+      });
       void produce(workload);
       return Promise.resolve({ ok: true });
     },

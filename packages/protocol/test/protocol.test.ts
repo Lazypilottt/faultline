@@ -44,11 +44,13 @@ describe('generateWorkload', () => {
     }
   });
 
-  test('deliberate failures always leave an attempt that can succeed', () => {
+  test('some jobs recover from failures, and some use up all their attempts', () => {
     const w = generateWorkload({ ...base, options: ['retries'] });
     if (w.kind !== 'jobs') throw new Error('wrong kind');
-    expect(w.jobs.some((j) => j.failFirst > 0)).toBe(true);
-    for (const job of w.jobs) expect(job.failFirst).toBeLessThan(job.maxAttempts);
+    const failing = w.jobs.filter((j) => j.failFirst > 0);
+    expect(failing.some((j) => j.failFirst < j.maxAttempts)).toBe(true);
+    expect(failing.some((j) => j.failFirst === j.maxAttempts)).toBe(true);
+    expect(failing.length).toBeLessThan(w.jobs.length / 3);
   });
 
   test('turning on one option does not change the others', () => {

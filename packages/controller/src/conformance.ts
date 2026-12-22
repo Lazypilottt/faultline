@@ -60,7 +60,9 @@ export function conformanceProblems(result: Pick<RunResult, 'meta' | 'history' |
   const early: string[] = [];
   for (const [id, invoke] of accepted) {
     const spec = specs.get(id)!;
-    if (finals.get(id) !== 'completed') notCompleted.push(`${id}=${finals.get(id) ?? 'not reported'}`);
+    const doomed = 'failFirst' in spec && spec.failFirst >= spec.maxAttempts;
+    if (finals.get(id) !== (doomed ? 'failed' : 'completed'))
+      notCompleted.push(`${id}=${finals.get(id) ?? 'not reported'}`);
     if ('steps' in spec) {
       for (let step = 1; step <= spec.steps; step++) {
         if (!byItem.get(`${id}/${step}`)?.some((e) => e.outcome === 'ok')) missing.push(`${id}/${step}`);
@@ -75,14 +77,14 @@ export function conformanceProblems(result: Pick<RunResult, 'meta' | 'history' |
     }
     const seen = runs.map((r) => `${r.attempt}:${r.outcome}`).join(' ');
     const expected = Array.from(
-      { length: spec.failFirst + 1 },
+      { length: Math.min(spec.failFirst + 1, spec.maxAttempts) },
       (_, i) => `${i + 1}:${i < spec.failFirst ? 'error' : 'ok'}`,
     ).join(' ');
     if (seen !== expected) wrongAttempts.push(`${id} ran "${seen}", expected "${expected}"`);
     if (spec.delayMs && runs[0]!.mono_start < invoke.mono + spec.delayMs * 1000 - toleranceUs) early.push(id);
   }
   examples('accepted work with no effect', missing);
-  examples('accepted work the system does not report as completed', notCompleted);
+  examples('accepted work in the wrong final state', notCompleted);
   examples('wrong attempts', wrongAttempts);
   examples('delayed jobs that started early', early);
 

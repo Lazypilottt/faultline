@@ -31,7 +31,8 @@ serveControl({
   startWorkflow: (workflow) => insert(workflow),
   async finalStates(items) {
     const { rows } = await pool.query<{ id: string; dedup_key: string | null; state: FinalState }>(
-      'select id, dedup_key, state from echo_jobs',
+      'select id, dedup_key, state from echo_jobs where id = any($1) or dedup_key = any($2)',
+      [items.map((i) => i.id), items.map((i) => ('dedupKey' in i ? i.dedupKey : null))],
     );
     const byId = new Map(rows.map((r) => [r.id, r.state]));
     const byKey = new Map(rows.map((r) => [r.dedup_key, r.state]));
