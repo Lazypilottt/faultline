@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { propertyNames } from '@faultline/checkers';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { repoRoot } from './util.ts';
@@ -7,8 +8,8 @@ import { repoRoot } from './util.ts';
 const manifest = z.strictObject({
   system: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string(),
-  /** A positive control: it is broken on purpose. */
-  control: z.boolean().default(false),
+  /** A positive control: broken on purpose, in a way that this checker must catch. */
+  control: z.strictObject({ caughtBy: z.enum(propertyNames), faults: z.string() }).optional(),
   runtime: z.enum(['node', 'python']).default('node'),
   workloads: z.array(z.enum(['jobs', 'workflows'])).min(1),
   compose: z.string(),

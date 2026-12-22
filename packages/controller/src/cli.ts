@@ -1,7 +1,10 @@
 import { Command, InvalidArgumentError } from 'commander';
+import type { Report } from '@faultline/checkers';
 import { jobOptions, type JobOption, type WorkloadKind } from '@faultline/protocol';
 import { findAdapter, listAdapters } from './adapters.ts';
+import { checkRun, describeReport, loadRun } from './check.ts';
 import { conformanceProblems } from './conformance.ts';
+import { runControls } from './controls.ts';
 import { connect, sweep } from './docker.ts';
 import { run, type RunOptions } from './run.ts';
 import { errorText, parseDuration } from './util.ts';
@@ -29,6 +32,8 @@ const jobOptionList = (text: string) =>
     if (!option) throw new InvalidArgumentError(`Known options: ${jobOptions.join(', ')}.`);
     return option;
   });
+
+const hasViolation = (report: Report) => report.findings.some((f) => f.kind === 'violation');
 
 /** Turn Ctrl-C, SIGTERM and stray errors into an orderly abort, so clusters are always removed. */
 function abortable(): AbortSignal {
@@ -77,7 +82,7 @@ const toRunOptions = (f: RunFlags): RunOptions => ({
 
 program
   .command('run')
-  .description('start a cluster, run a workload under faults, and record the history')
+  .description('start a cluster, run a workload under faults, and check the history')
   .requiredOption('--system <name>', 'the system to test')
   .option('--workload <kind>', 'jobs or workflows (default: the first the adapter supports)')
   .option('--faults <mix>', 'for example kill,pause:server,partition@10s-30s', 'none')
@@ -93,10 +98,37 @@ program
   .option('--drain-timeout <time>', 'how long to wait for work to finish', duration, 120_000)
   .action(async (flags: RunFlags) => {
     const result = await run(toRunOptions(flags), abortable(), console.error);
-    const effects = result.ledger.filter((r) => r.type === 'effect').length;
-    console.log(`${result.meta.runId}: ${result.history.length} events, ${effects} effects`);
-    for (const problem of result.meta.problems) console.log(`  harness problem: ${problem}`);
-    console.log(result.dir);
+    const report = checkRun(loadRun(result.dir));
+    console.log(`${result.dir}\n${describeReport(report)}`);
+    if (hasViolation(report)) process.exitCode = 1;
+  });
+
+program
+  .command('check')
+  .description('re-run the checkers on a saved run')
+  .argument('<run>', 'run ID or folder')
+  .action((idOrDir: string) => {
+    const report = checkRun(loadRun(idOrDir));
+    console.log(describeReport(report));
+    if (hasViolation(report)) process.exitCode = 1;
+  });
+
+program
+  .command('controls')
+  .description('run the deliberately broken queues and make sure the checkers catch each one')
+  .option('--seeds <n>', 'how many seeds to try, starting at 1', number, 10)
+  .option('--parallel <n>', 'clusters to run at once', number, 4)
+  .option('--duration <time>', 'length of each run', duration, 30_000)
+  .action(async (flags: { seeds: number; parallel: number; duration: number }) => {
+    const results = await runControls({ ...flags, signal: abortable(), say: console.error });
+    for (const r of results) {
+      console.log(
+        `${r.system.padEnd(16)} ${r.property}: caught on ${r.caught} of ${r.runs} runs, ` +
+          `${r.median} anomalies per run (median)`,
+      );
+      for (const p of r.problems) console.log(`  ${p}`);
+      if (r.caught < r.runs || r.problems.length > 0) process.exitCode = 1;
+    }
   });
 
 program
@@ -151,7 +183,6 @@ program
   });
 
 const planned: [string, string][] = [
-  ['check', 're-run the checkers on a saved run'],
   ['shrink', 'reduce a failing fault schedule to a minimal one'],
   ['repro', 'rerun a saved run and report how often its finding recurs'],
   ['report', 'build the report for one system'],

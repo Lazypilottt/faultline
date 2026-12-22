@@ -27,6 +27,19 @@
 - **Choice:** workers append history to a shared volume. See the methodology for why.
 - **Results:** Echo conforms on both workloads.
 
+## 5. Checkers, first set
+
+- **Built:** checkers for lost work, duplicates, concurrency limits, retry bounds, early starts and deduplication; guarantee files that decide what counts as a violation; `faultline check`.
+- **Tests:** 10,000 generated cases for each property, both clean and with planted anomalies, plus a comparison of the concurrency sweep with a brute-force count.
+- **Fixed on the way:** the tests found a false alarm. A job collapsed into one that later ended up failed was reported as lost.
+- **Fixed on the way:** fast-check 5 returns a promise from `assert`, so unawaited property tests passed silently. The linter now rejects unawaited promises in tests.
+
+## 6. Positive controls and the v0.1 review
+
+- **Built:** `controls/ack-first-queue`, `controls/no-lock-queue` and `faultline controls`.
+- **Results, 10 seeds each, 30 s per run:** `ack-first-queue` was caught by `no_lost_work` on 10 of 10 runs (median 25 lost jobs). `no-lock-queue` was caught by `at_most_n_runs` on 10 of 10 runs (median 278 duplicates). Echo showed no violations.
+- **Nemesis review:** one problem found and fixed. `faultline cleanup --run ""` would have removed every run's containers.
+
 ## Needs you
 
 - Create the GitHub repository and push, so CI runs.

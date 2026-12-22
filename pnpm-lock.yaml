@@ -80,17 +80,56 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
 
+  controls/ack-first-queue:
+    dependencies:
+      '@faultline/adapter-kit':
+        specifier: workspace:*
+        version: link:../../adapters/kit
+      '@faultline/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+
+  controls/no-lock-queue:
+    dependencies:
+      '@faultline/adapter-kit':
+        specifier: workspace:*
+        version: link:../../adapters/kit
+      '@faultline/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+
   packages/checkers:
     dependencies:
       '@faultline/protocol':
         specifier: workspace:*
         version: link:../protocol
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      '@types/semver':
+        specifier: ^7.8.0
+        version: 7.8.0
 
   packages/controller:
     dependencies:
@@ -565,6 +604,9 @@ packages:
 
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
+
+  '@types/semver@7.8.0':
+    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
   '@types/ssh2@1.15.6':
     resolution: {integrity: sha512-oGdxhBqcRTwSTKFm+9EiKzkNVYRLEFkcW44lhguvBalGJbWfGnDt/ezwSUZc+SF9m9bMc3VyklNAtp7zICjS5w==}
@@ -1710,6 +1752,8 @@ snapshots:
       '@types/node': 22.20.8
       pg-protocol: 1.16.1
       pg-types: 2.2.0
+
+  '@types/semver@7.8.0': {}
 
   '@types/ssh2@1.15.6':
     dependencies:

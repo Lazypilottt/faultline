@@ -1,0 +1,5 @@
+system: no-lock-queue
+title: No-lock queue (planted bug)
+control: { caughtBy: at_most_n_runs, faults: none }
+workloads: [jobs]
+compose: compose.yaml

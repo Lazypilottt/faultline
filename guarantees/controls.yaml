@@ -1,0 +1,15 @@
+# The two broken queues in controls/ claim exactly-once execution. They do not deliver it.
+system: controls
+versions: '*'
+claims:
+  - id: never-lost
+    property: no_lost_work
+    quote: every job runs exactly once
+    url: controls/README.md
+    retrieved: 2026-12-22
+  - id: never-twice
+    property: at_most_n_runs
+    quote: every job runs exactly once
+    url: controls/README.md
+    retrieved: 2026-12-22
+    params: { n: 1 }

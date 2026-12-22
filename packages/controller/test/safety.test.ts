@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { clusterProblems, type ComposeConfig } from '../src/cluster.ts';
-import { assertLocalEndpoint, currentEndpoint } from '../src/docker.ts';
+import { assertLocalEndpoint, currentEndpoint, sweep } from '../src/docker.ts';
 import { repoRoot } from '../src/util.ts';
 
 describe('remote Docker daemons', () => {
@@ -19,6 +19,11 @@ describe('remote Docker daemons', () => {
   test('DOCKER_HOST wins over the context', async () => {
     expect(await currentEndpoint({ DOCKER_HOST: 'ssh://me@prod' })).toBe('ssh://me@prod');
   });
+});
+
+test('cleaning up an empty run ID is an error, not a cleanup of every run', async () => {
+  const docker = {} as Parameters<typeof sweep>[0];
+  await expect(sweep(docker, '')).rejects.toThrow('empty');
 });
 
 describe('clusterProblems', () => {

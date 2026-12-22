@@ -1,0 +1,5 @@
+system: ack-first-queue
+title: Ack-first queue (planted bug)
+control: { caughtBy: no_lost_work, faults: kill }
+workloads: [jobs]
+compose: compose.yaml

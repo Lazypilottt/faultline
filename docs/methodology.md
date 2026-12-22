@@ -49,7 +49,31 @@ Events are ordered by `CLOCK_MONOTONIC`, which all containers on one host share 
 
 ## Properties
 
-_To be written with the checkers._
+Each property has one checker: a pure function over the history and the ledger.
+
+| Property               | What counts as an anomaly                                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `no_lost_work`         | An acknowledged job never completed, and the system does not report it as failed                                                 |
+| `at_most_n_runs`       | A job completed more than _n_ times. Deliberately failed attempts and executions cut off by a crash do not count as completions  |
+| `concurrency_limit`    | More jobs ran at one moment than the limit allows                                                                                |
+| `retry_bound`          | A job was attempted more often than its maximum plus whatever the documentation allows                                           |
+| `no_early_start`       | A delayed job started more than 100 ms before its delay was over                                                                 |
+| `dedup_key_suppresses` | Two jobs with one key both ran, although the second was requested and answered while the first was accepted and still unfinished |
+
+When the evidence leaves room for doubt, the checkers stay silent:
+
+- A request without a clear answer (`info`) is never counted as lost.
+- An execution that never finished has no known end, so it is left out of the concurrency count.
+- Work still pending when the run ends is reported as `unfinished`. That is a measurement, not a violation.
+
+### Violations and measurements
+
+An anomaly is a **violation** only if it breaks a claim in `guarantees/<system>.yaml` that applies to the run: right version, right options, and no fault the claim excludes. Everything else is a **measurement**, reported together with the documentation that allows it.
+
+### Checking the checkers
+
+- Property tests run every checker on 10,000 generated correct histories, where it must stay silent, and on 10,000 with planted anomalies, where it must find exactly those.
+- Two deliberately broken queues in `controls/` must be caught in real clusters. `pnpm faultline controls` runs them.
 
 ## Triage categories
 

@@ -71,7 +71,9 @@ export const byRun = (runId: string) => ({ label: [`${runLabel}=${runId}`] });
 
 /** Remove everything carrying the label. With no run ID, everything from any run. */
 export async function sweep(docker: Docker, runId?: string): Promise<string[]> {
-  const filters = { label: [runId ? `${runLabel}=${runId}` : runLabel] };
+  // An empty ID, say from an unset shell variable, must not widen this to every run.
+  if (runId === '') throw new Error('the run ID is empty');
+  const filters = { label: [runId === undefined ? runLabel : `${runLabel}=${runId}`] };
   const removed: string[] = [];
   // 404: already gone. 409: someone else is removing it right now.
   const ignoreMissing = (error: Error & { statusCode?: number }) => {
