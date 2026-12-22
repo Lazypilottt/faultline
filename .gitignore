@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+runs/
+private/
+.build/
+.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.log
+.env
+.env.*
+*.tsbuildinfo
+.DS_Store
