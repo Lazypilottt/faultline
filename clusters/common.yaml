@@ -1,0 +1,25 @@
+# Part of every cluster: the two networks and the witness database.
+networks:
+  # Traffic between the parts of the system under test. Partitions apply here.
+  system:
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}' }
+  # Used only to reach the witness. No fault is ever applied to it.
+  witness:
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}' }
+
+services:
+  witness:
+    image: postgres:16-alpine
+    command: ['postgres', '-c', 'max_connections=300', '-c', 'fsync=off']
+    environment: { POSTGRES_PASSWORD: witness }
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: witness }
+    networks: [witness]
+    ports: ['127.0.0.1::5432']
+    volumes: ['./witness.sql:/docker-entrypoint-initdb.d/witness.sql:ro']
+    tmpfs: ['/var/lib/postgresql/data']
+    healthcheck:
+      # Over TCP, because the init phase already answers on the Unix socket.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
+      interval: 1s
+      timeout: 3s
+      retries: 60

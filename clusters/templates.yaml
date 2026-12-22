@@ -1,0 +1,62 @@
+# Service templates. Adapters pull these in with `extends`, so that labels,
+# networks and capabilities are right by construction.
+services:
+  worker: &adapter
+    image: '${FAULTLINE_IMAGE}'
+    # An init process as PID 1 lets the nemesis signal every other process in
+    # the container with `kill -1` and still have the container notice.
+    init: true
+    command: ['node', 'dist/worker.js']
+    cap_add: [NET_ADMIN]
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: worker }
+    networks: [system, witness]
+    stop_grace_period: 2s
+    environment: &adapter_env
+      FAULTLINE_RUN_ID: '${FAULTLINE_RUN_ID}'
+      FAULTLINE_EVENTS_DIR: /faultline/events
+      FAULTLINE_WITNESS_URL: postgres://postgres:witness@witness:5432/postgres
+    volumes: ['${FAULTLINE_RUN_DIR}/events:/faultline/events']
+
+  control:
+    <<: *adapter
+    command: ['node', 'dist/control.js']
+    cap_add: []
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: control }
+    environment: { <<: *adapter_env, FAULTLINE_NODE: control }
+    ports: ['127.0.0.1::8080']
+
+  postgres:
+    image: postgres:16-alpine
+    init: true
+    # Short keepalives, so that connections from a partitioned worker are
+    # dropped in seconds and not after the kernel default of two hours.
+    command:
+      - postgres
+      - -c
+      - max_connections=300
+      - -c
+      - tcp_keepalives_idle=10
+      - -c
+      - tcp_keepalives_interval=5
+      - -c
+      - tcp_keepalives_count=3
+    environment: { POSTGRES_PASSWORD: postgres }
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: db }
+    networks: [system]
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  redis:
+    image: redis:7-alpine
+    init: true
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: db }
+    networks: [system]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 1s
+      timeout: 3s
+      retries: 60

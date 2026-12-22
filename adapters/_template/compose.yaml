@@ -1,0 +1,20 @@
+# Paths here are relative to clusters/, the project directory of every run.
+services:
+  db:
+    extends: { file: templates.yaml, service: postgres }
+
+  control:
+    extends: { file: templates.yaml, service: control }
+    environment: &env
+      DATABASE_URL: postgres://postgres:postgres@db:5432/postgres
+    depends_on:
+      db: { condition: service_healthy }
+
+  worker-1: &worker
+    extends: { file: templates.yaml, service: worker }
+    environment: { <<: *env, FAULTLINE_NODE: worker-1 }
+    depends_on:
+      db: { condition: service_healthy }
+  worker-2:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-2 }

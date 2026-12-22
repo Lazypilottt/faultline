@@ -1,0 +1,4 @@
+system: echo
+title: Echo (reference queue)
+workloads: [jobs, workflows]
+compose: compose.yaml

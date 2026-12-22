@@ -39,6 +39,47 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.5(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.16)(yaml@2.9.1))
 
+  adapters/_template:
+    dependencies:
+      '@faultline/adapter-kit':
+        specifier: workspace:*
+        version: link:../kit
+      '@faultline/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+
+  adapters/echo:
+    dependencies:
+      '@faultline/adapter-kit':
+        specifier: workspace:*
+        version: link:../kit
+      '@faultline/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+
+  adapters/kit:
+    dependencies:
+      '@faultline/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+
   packages/checkers:
     dependencies:
       '@faultline/protocol':
@@ -81,6 +122,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@types/docker-modem':
+        specifier: ^3.0.6
+        version: 3.0.6
       '@types/dockerode':
         specifier: ^4.0.2
         version: 4.0.2

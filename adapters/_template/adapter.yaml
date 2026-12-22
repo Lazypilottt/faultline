@@ -1,0 +1,5 @@
+# Copy this folder to adapters/<system>, then replace every "example".
+system: example
+title: Example
+workloads: [jobs]
+compose: compose.yaml
