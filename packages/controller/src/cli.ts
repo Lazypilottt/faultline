@@ -1,11 +1,156 @@
-import { Command } from 'commander';
+import { Command, InvalidArgumentError } from 'commander';
+import { jobOptions, type JobOption, type WorkloadKind } from '@faultline/protocol';
+import { findAdapter, listAdapters } from './adapters.ts';
+import { conformanceProblems } from './conformance.ts';
+import { connect, sweep } from './docker.ts';
+import { run, type RunOptions } from './run.ts';
+import { errorText, parseDuration } from './util.ts';
 
 const program = new Command('faultline').description(
   'A correctness lab for job queues and durable-execution engines.',
 );
 
+const duration = (text: string) => {
+  try {
+    return parseDuration(text);
+  } catch (error) {
+    throw new InvalidArgumentError(errorText(error));
+  }
+};
+const number = (text: string) => {
+  const value = Number(text);
+  if (!Number.isFinite(value) || value < 0) throw new InvalidArgumentError('Expected a positive number.');
+  return value;
+};
+const list = (text: string) => (text === 'none' ? [] : text.split(',').map((s) => s.trim()));
+const jobOptionList = (text: string) =>
+  list(text).map((name) => {
+    const option = jobOptions.find((o) => o === name);
+    if (!option) throw new InvalidArgumentError(`Known options: ${jobOptions.join(', ')}.`);
+    return option;
+  });
+
+/** Turn Ctrl-C, SIGTERM and stray errors into an orderly abort, so clusters are always removed. */
+function abortable(): AbortSignal {
+  const controller = new AbortController();
+  const stop = (why: string) => {
+    if (!controller.signal.aborted) console.error(`\n${why}: cleaning up, please wait`);
+    process.exitCode = 130;
+    controller.abort(new Error(why));
+  };
+  for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(name, () => stop(name));
+  process.on('uncaughtException', (error) => stop(`unexpected error: ${error.stack ?? error.message}`));
+  return controller.signal;
+}
+
+interface RunFlags {
+  system: string;
+  workload?: WorkloadKind;
+  faults: string;
+  seed: number;
+  duration: number;
+  rate: number;
+  intensity: number;
+  options?: JobOption[];
+  jobDuration?: number;
+  concurrencyLimit?: number;
+  steps?: number;
+  topology?: string[];
+  drainTimeout: number;
+}
+
+const toRunOptions = (f: RunFlags): RunOptions => ({
+  system: f.system,
+  faults: f.faults,
+  seed: f.seed,
+  durationMs: f.duration,
+  ratePerSec: f.rate,
+  intensity: f.intensity,
+  drainTimeoutMs: f.drainTimeout,
+  ...(f.workload && { workload: f.workload }),
+  ...(f.options && { options: f.options }),
+  ...(f.jobDuration !== undefined && { jobDurationMs: f.jobDuration }),
+  ...(f.concurrencyLimit !== undefined && { concurrencyLimit: f.concurrencyLimit }),
+  ...(f.steps !== undefined && { steps: f.steps }),
+  ...(f.topology && { topologies: f.topology }),
+});
+
+program
+  .command('run')
+  .description('start a cluster, run a workload under faults, and record the history')
+  .requiredOption('--system <name>', 'the system to test')
+  .option('--workload <kind>', 'jobs or workflows (default: the first the adapter supports)')
+  .option('--faults <mix>', 'for example kill,pause:server,partition@10s-30s', 'none')
+  .option('--seed <n>', 'seed for the workload and the fault schedule', number, 1)
+  .option('--duration <time>', 'how long to run the workload', duration, 60_000)
+  .option('--rate <n>', 'jobs or workflows per second', number, 10)
+  .option('--intensity <n>', 'faults per minute', number, 6)
+  .option('--options <list>', `job options to mix in: ${jobOptions.join(', ')}, or none`, jobOptionList)
+  .option('--job-duration <time>', 'average length of a job or step', duration)
+  .option('--concurrency-limit <n>', 'use with --options concurrencyLimit', number)
+  .option('--steps <n>', 'steps per workflow', number)
+  .option('--topology <list>', "overlays from the adapter's manifest", list)
+  .option('--drain-timeout <time>', 'how long to wait for work to finish', duration, 120_000)
+  .action(async (flags: RunFlags) => {
+    const result = await run(toRunOptions(flags), abortable(), console.error);
+    const effects = result.ledger.filter((r) => r.type === 'effect').length;
+    console.log(`${result.meta.runId}: ${result.history.length} events, ${effects} effects`);
+    for (const problem of result.meta.problems) console.log(`  harness problem: ${problem}`);
+    console.log(result.dir);
+  });
+
+program
+  .command('conformance')
+  .description('check that an adapter reports truthfully, on short runs without faults')
+  .requiredOption('--system <name>', 'the adapter to check')
+  .option('--duration <time>', 'length of each run', duration, 15_000)
+  .action(async (flags: { system: string; duration: number }) => {
+    const signal = abortable();
+    const check = async (workload: WorkloadKind) => {
+      const result = await run(
+        {
+          system: flags.system,
+          workload,
+          faults: 'none',
+          seed: 1,
+          durationMs: flags.duration,
+          ratePerSec: workload === 'jobs' ? 10 : 2,
+          intensity: 0,
+          drainTimeoutMs: 60_000,
+        },
+        signal,
+        (message) => console.error(`[${workload}] ${message}`),
+      );
+      const problems = conformanceProblems(result);
+      console.log(`${flags.system} ${workload}: ${problems.length === 0 ? 'conforms' : 'does NOT conform'}`);
+      for (const p of problems) console.log(`  ${p}`);
+      if (problems.length > 0) process.exitCode = 1;
+    };
+    const outcomes = await Promise.allSettled(findAdapter(flags.system).workloads.map(check));
+    for (const o of outcomes) if (o.status === 'rejected') throw o.reason;
+  });
+
+program
+  .command('systems')
+  .description('list the adapters')
+  .action(() => {
+    for (const a of listAdapters()) {
+      console.log(
+        `${a.system.padEnd(18)} ${a.title} (${a.workloads.join(', ')})${a.control ? ' [control]' : ''}`,
+      );
+    }
+  });
+
+program
+  .command('cleanup')
+  .description('remove leftover containers, networks and volumes, for example after a crash of the machine')
+  .option('--run <id>', 'only this run (default: all runs, including any still going)')
+  .action(async (flags: { run?: string }) => {
+    const removed = await sweep(await connect(), flags.run);
+    console.log(removed.length === 0 ? 'nothing to remove' : `removed:\n  ${removed.join('\n  ')}`);
+  });
+
 const planned: [string, string][] = [
-  ['run', 'start a cluster, run a workload under faults, and check the history'],
   ['check', 're-run the checkers on a saved run'],
   ['shrink', 'reduce a failing fault schedule to a minimal one'],
   ['repro', 'rerun a saved run and report how often its finding recurs'],
@@ -22,4 +167,9 @@ for (const [name, description] of planned) {
     });
 }
 
-await program.parseAsync();
+try {
+  await program.parseAsync();
+} catch (error) {
+  console.error(`error: ${errorText(error)}`);
+  process.exitCode ||= 1;
+}

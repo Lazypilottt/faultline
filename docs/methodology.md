@@ -2,11 +2,50 @@
 
 ## Faults
 
-_To be written with the nemesis._
+The nemesis works through a schedule that is generated from the seed and written to `faults.jsonl` before the run starts. What really happened, and when, is recorded in the history.
+
+| Fault        | What it does                                                                      | How it is undone                      |
+| ------------ | --------------------------------------------------------------------------------- | ------------------------------------- |
+| `kill`       | SIGKILL to every process in the container                                         | The container is started again        |
+| `pause`      | SIGSTOP to every process in the container                                         | SIGCONT                               |
+| `partition`  | iptables rules inside the chosen workers drop all packets to and from other nodes | The rules are flushed                 |
+| `restart-db` | A clean shutdown of the system's database                                         | It is started again and becomes ready |
+
+- **Aim and length** are set per fault, for example `kill:db` or `pause@35s-45s`.
+- Faults on different nodes may overlap. Faults on the same node never do.
+- Every run ends with a full heal. The system then gets time to finish its work before anything is judged.
+- `kill:db` is a crash of the database process, not a power failure: data already handed to the operating system survives.
+
+### What the nemesis cannot touch
+
+- It finds containers only by the current run's label and checks the label and role again right before each action.
+- It refuses the witness, the control node, privileged containers, and containers that share a PID or network namespace.
+- Cluster definitions with host namespaces, extra capabilities, public ports or bind mounts outside the run folder are rejected before anything starts.
+- It refuses to use a Docker daemon that is not on a local socket.
 
 ## Workloads
 
-_To be written with the adapter protocol._
+Workloads are generated from the seed. An adapter runs them through the system's own SDK.
+
+- **jobs:** independent jobs at a fixed rate, with a mix of delays, priorities, deliberate failures with retries, deduplication keys and a concurrency limit. Only options the system supports natively are used.
+- **workflows:** workflows of several steps. Some are started twice with the same ID.
+
+Requests are sent on schedule whether or not earlier ones have been answered, so a slow system does not slow the load down.
+
+### What is recorded
+
+- **The history** (`history.jsonl`) holds requests and what the workers saw. A request ends as `ok` (it happened), `fail` (it did not) or `info` (nobody knows, for example after a timeout).
+- **The ledger** (`ledger.jsonl`) holds the side effects. Workers write them straight to the witness, a separate PostgreSQL server that is never faulted. The start is committed before the work begins, and the end before the system hears the job is done.
+
+Workers append history events to a file on a shared volume. They do not send them to the controller over HTTP, for two reasons: a synchronous append survives a SIGKILL that comes a moment later, and it keeps working while the worker is partitioned.
+
+### Clocks
+
+Events are ordered by `CLOCK_MONOTONIC`, which all containers on one host share and which clock faults do not change. The ledger also carries the witness database's own time.
+
+### Trusting an adapter
+
+`faultline conformance --system <name>` runs each workload without faults. Everything must then happen exactly as requested, including attempt numbers and delays. An adapter that fails this check is not used.
 
 ## Properties
 
