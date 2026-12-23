@@ -45,7 +45,7 @@ describe('an anomaly is a violation only if it breaks a claim that applies', () 
   const lenient: [string, Guarantees | undefined, RunContext, string][] = [
     ['there is no guarantee file', undefined, context, 'no claim'],
     ['no claim covers the property', file({ claims: [] }), context, 'no claim'],
-    ['the claim allows it', file({}, { params: { n: 2 } }), context, 'no claim'],
+    ['the claim allows it', file({}, { params: { n: 2 } }), context, 'this does not break claim once'],
     [
       'the claim excludes the fault',
       file({}, { conditions: { notUnder: ['kill'] } }),
@@ -79,7 +79,7 @@ describe('an anomaly is a violation only if it breaks a claim that applies', () 
     const { findings, id } = judge(g, c);
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({ kind: 'measurement', severity: 'info', ids: [id] });
-    if (g?.claims[0]?.params.n !== 2) expect(findings[0]!.because).toContain(because);
+    expect(findings[0]!.because).toContain(because);
   });
 
   test('a version out of range is also a warning', () => {

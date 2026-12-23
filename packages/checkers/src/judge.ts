@@ -115,12 +115,15 @@ export function check(
     const rest = measured.anomalies.filter((a) => !violated.has(a.ids.join()));
     const about = inside[property] ?? property;
     const allowance = guarantees?.allowances.find((a) => a.property === about);
-    const skipped = own.map((c) => `claim ${c.id} does not apply: ${whyNot(c, context)}`);
+    const unbroken = own.map((c) => {
+      const why = whyNot(c, context);
+      return why ? `claim ${c.id} does not apply: ${why}` : `this does not break claim ${c.id}`;
+    });
     const because = (category: string) =>
       inconclusive[category] ??
       (allowance
         ? `documented: "${allowance.quote}" (${allowance.url})`
-        : (skipped[0] ?? 'no claim in the guarantee file covers this'));
+        : (unbroken[0] ?? 'no claim in the guarantee file covers this'));
     for (const category of new Set(rest.map((a) => a.category))) {
       add(
         'measurement',
