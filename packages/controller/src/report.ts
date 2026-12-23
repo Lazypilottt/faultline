@@ -1,0 +1,497 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import {
+  properties,
+  propertyNames,
+  type Anomaly,
+  type Evidence,
+  type Finding,
+  type Guarantees,
+  type Report,
+} from '@faultline/checkers';
+import type { FaultEvent, HistoryEvent } from '@faultline/protocol';
+import { parse } from 'yaml';
+import { z } from 'zod';
+import { findAdapter } from './adapters.ts';
+import { checkRun, guaranteesFor, loadRun } from './check.ts';
+import { findingKey, type Reproducer } from './repro.ts';
+import { runsDir, type RunMeta } from './run.ts';
+import { repoRoot } from './util.ts';
+
+export const triageClasses = [
+  'harness bug',
+  'documented behaviour',
+  'misconfiguration',
+  'suspected violation',
+] as const;
+
+/** `reports/<system>/triage.yaml`: what a person concluded about each finding. */
+export const triage = z.strictObject({
+  findings: z
+    .record(z.string(), z.strictObject({ class: z.enum(triageClasses), note: z.string() }))
+    .default({}),
+  recommendations: z.array(z.string()).default([]),
+});
+export type Triage = z.infer<typeof triage>;
+
+export interface ReportRun {
+  meta: RunMeta;
+  report: Report;
+  faults: readonly FaultEvent[];
+  history: readonly HistoryEvent[];
+  reproducer?: Reproducer;
+}
+
+export interface ReportInput {
+  title: string;
+  system: string;
+  runs: readonly ReportRun[];
+  /** Runs left out because something went wrong with the harness itself. */
+  excluded: number;
+  guarantees: Guarantees | undefined;
+  triage: Triage;
+}
+
+const table = (head: readonly string[], rows: readonly (readonly (string | number)[])[]) =>
+  [head, head.map(() => '---'), ...rows]
+    .map((row) => `| ${row.map((c) => String(c).replaceAll('|', '\\|').replaceAll('\n', ' ')).join(' | ')} |`)
+    .join('\n');
+const uniq = <T>(values: readonly T[]) => [...new Set(values)];
+const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
+const count = (n: number, noun: string) => `${n.toLocaleString('en')} ${noun}${n === 1 ? '' : 's'}`;
+const minutes = (ms: number) => `${(ms / 60_000).toLocaleString('en', { maximumFractionDigits: 1 })} min`;
+const percent = (part: number, whole: number) =>
+  whole === 0 ? '–' : `${((100 * part) / whole).toFixed(part === 0 ? 0 : 3)}%`;
+
+/** Fault types in a run, for example `kill + restart-db`. */
+export const mixOf = (faults: readonly FaultEvent[]) =>
+  uniq(faults.map((f) => f.type))
+    .sort()
+    .join(' + ') || 'none';
+
+/**
+ * A violation stays confidential unless a person has blamed the harness or the
+ * setup for it. "Documented behaviour" is not enough: that verdict may have been
+ * given to harmless cases of the same finding. If the documentation really allows
+ * it, the guarantee file has to say so, and then it is a measurement.
+ */
+export const isConfidential = (f: Pick<Finding, 'property' | 'category' | 'kind'>, t: Triage) => {
+  const verdict = t.findings[findingKey(f)]?.class;
+  if (verdict === 'suspected violation') return true;
+  return f.kind === 'violation' && verdict !== 'harness bug' && verdict !== 'misconfiguration';
+};
+
+const isEffect = (e: Evidence): e is Extract<Evidence, { type: 'effect' }> => 'effect_id' in e;
+
+/** An anomaly told as a sequence of events, with the faults that were active around it. */
+export function timeline(run: ReportRun, anomaly: Anomaly): string {
+  const zero = run.history.find((e) => e.op === 'marker' && e.id === 'workload')?.mono ?? 0;
+  const lines: { mono: number; text: string }[] = [];
+  for (const e of anomaly.evidence) {
+    if (isEffect(e)) {
+      const what = `${e.job_or_step_id} attempt ${e.attempt}`;
+      lines.push({ mono: e.mono_start, text: `${e.worker} starts ${what}` });
+      if (e.mono_end !== null) {
+        lines.push({
+          mono: e.mono_end,
+          text: `${e.worker} ${e.outcome === 'ok' ? 'completes' : 'fails'} ${what}`,
+        });
+      } else lines.push({ mono: e.mono_start + 1, text: `${e.worker} never finishes ${what}` });
+    } else if (e.op === 'final') {
+      const state = typeof e.data?.state === 'string' ? e.data.state : 'unknown';
+      lines.push({ mono: e.mono, text: `the system reports ${e.id} as ${state}` });
+    } else if (e.phase === 'invoke') lines.push({ mono: e.mono, text: `${e.op} ${e.id} sent` });
+    else {
+      const answer = { ok: 'acknowledged', fail: 'rejected', info: 'outcome unknown' }[e.phase];
+      lines.push({ mono: e.mono, text: `${e.op} ${e.id} ${answer}` });
+    }
+  }
+  const times = lines.map((l) => l.mono);
+  const from = Math.min(...times) - 2e6;
+  const to = Math.max(...times);
+  const events = run.history.filter((e) => e.op === 'fault' && e.phase === 'ok');
+  for (const { id, type, targets } of run.faults) {
+    const at = (action: string) => events.find((e) => e.id === id && e.data?.action === action)?.mono;
+    const [start, end] = [at('apply'), at('undo')];
+    if (start === undefined || start > to || (end ?? Infinity) < from) continue;
+    lines.push({ mono: start, text: `[fault] ${type} on ${targets.join(', ')}` });
+    if (end !== undefined && end <= to) {
+      lines.push({ mono: end, text: `[fault] ${type} on ${targets.join(', ')} is over` });
+    }
+  }
+  return lines
+    .sort((a, b) => a.mono - b.mono)
+    .map((l) => `${((l.mono - zero) / 1e6).toFixed(3).padStart(9)} s  ${l.text}`)
+    .join('\n');
+}
+
+const addUp = (stats: readonly unknown[]) => {
+  const total: Record<string, number> = {};
+  for (const s of stats) {
+    for (const [k, v] of Object.entries((s ?? {}) as Record<string, number>)) total[k] = (total[k] ?? 0) + v;
+  }
+  return total;
+};
+
+function groupFindings(runs: readonly ReportRun[]) {
+  const groups = new Map<string, { run: ReportRun; finding: Finding }[]>();
+  for (const run of runs) {
+    for (const finding of run.report.findings) {
+      const key = findingKey(finding);
+      groups.set(key, [...(groups.get(key) ?? []), { run, finding }]);
+    }
+  }
+  return groups;
+}
+
+function setupSection({ runs, system }: ReportInput): string {
+  const { meta } = runs[0]!;
+  const versions = uniq(runs.map((r) => r.meta.capabilities.version));
+  const images = uniq(
+    runs.flatMap((r) => Object.values(r.meta.images).flatMap((i) => i.digests.slice(0, 1))),
+  );
+  const hosts = uniq(
+    runs.map(({ meta: { host: h } }) => `${h.cpu}, ${h.cores} cores, ${h.memoryMb} MB, Linux ${h.kernel}`),
+  );
+  return [
+    `- **Version:** ${versions.join(', ')}`,
+    `- **Images:** ${images.map((i) => `\`${i}\``).join(', ') || 'built locally'}`,
+    `- **Nodes:** ${meta.nodes.map((n) => `${n.name} (${n.role})`).join(', ')}`,
+    `- **Host:** ${hosts.join('; ')}`,
+    `- **Adapter:** [adapters/${system}](../../adapters/${system})`,
+    '',
+    'Configuration:',
+    '',
+    '```json',
+    JSON.stringify(meta.capabilities.config, null, 2),
+    '```',
+  ].join('\n');
+}
+
+function promisesSection(g: Guarantees | undefined): string {
+  if (!g) return 'There is no guarantee file for this system, so nothing here is judged.';
+  const quote = (q: { quote: string; url: string }) => `“${q.quote}” ([docs](${q.url}))`;
+  const parts = [
+    'Each claim is judged only as far as the documentation makes it.',
+    table(
+      ['Claim', 'What is checked', 'Documentation'],
+      g.claims.map((c) => [
+        c.id,
+        properties[c.property],
+        quote(c) + (c.conditions.note ? ` _${c.conditions.note}_` : ''),
+      ]),
+    ),
+  ];
+  if (g.allowances.length > 0) {
+    parts.push(
+      'Behaviour the documentation allows, which is measured and not judged:',
+      g.allowances.map((a) => `- \`${a.property}\`: ${quote(a)}`).join('\n'),
+    );
+  }
+  if (g.ambiguities.length > 0) {
+    parts.push(
+      'Where the documentation can be read in more than one way:',
+      g.ambiguities.map((a) => `- **${a.topic}.** ${quote(a)} ${a.note}`).join('\n'),
+    );
+  }
+  return parts.join('\n\n');
+}
+
+function volumeSection({ runs, excluded }: ReportInput): string {
+  const mixes = uniq(runs.map((r) => mixOf(r.faults))).sort();
+  const rows = mixes.map((mix) => {
+    const own = runs.filter((r) => mixOf(r.faults) === mix);
+    const requests = own.flatMap((r) =>
+      r.history.filter((e) => e.phase === 'invoke' && (e.op === 'enqueue' || e.op === 'start_workflow')),
+    );
+    return [
+      mix,
+      own.length,
+      minutes(sum(own.map((r) => r.meta.options.durationMs))),
+      requests.length.toLocaleString('en'),
+      sum(own.map((r) => r.faults.length)),
+      own.filter((r) => !r.meta.drained).length,
+    ];
+  });
+  const total = sum(runs.map((r) => r.meta.options.durationMs));
+  return [
+    `${count(runs.length, 'run')}, ${minutes(total)} under load in total, seeds ` +
+      `${uniq(runs.map((r) => r.meta.options.seed))
+        .sort((a, b) => a - b)
+        .join(', ')}.` +
+      (excluded > 0 ? ` ${count(excluded, 'more run')} left out because of a problem in the harness.` : ''),
+    table(
+      ['Faults', 'Runs', 'Time under load', 'Requests', 'Faults injected', 'Unfinished at the end'],
+      rows,
+    ),
+  ].join('\n\n');
+}
+
+function resultsSection({ runs, guarantees, triage: t }: ReportInput): string {
+  const rows = propertyNames.flatMap((property) => {
+    const checked = sum(runs.map((r) => r.report.checks.find((c) => c.property === property)?.checked ?? 0));
+    if (checked === 0) return [];
+    const found = runs.flatMap((r) => r.report.findings.filter((f) => f.property === property));
+    const claimed = guarantees?.claims.some((c) => c.property === property);
+    let verdict = claimed ? 'held in every run' : 'measured only, no claim';
+    if (found.some((f) => isConfidential(f, t))) verdict = '**under disclosure**';
+    else if (found.some((f) => f.kind === 'violation')) verdict = 'see findings';
+    const measured = sum(found.filter((f) => !isConfidential(f, t)).map((f) => f.count));
+    return [
+      [properties[property], checked.toLocaleString('en'), verdict, measured, percent(measured, checked)],
+    ];
+  });
+  return table(['Property', 'Items checked', 'Result', 'Expected anomalies', 'Rate'], rows);
+}
+
+function distributionsSection({ runs, triage: t }: ReportInput): string {
+  const parts: string[] = [];
+  const hidden = (property: string) =>
+    runs.some((r) => r.report.findings.some((f) => f.property === property && isConfidential(f, t)));
+  const mixes = uniq(runs.map((r) => mixOf(r.faults))).sort();
+  const stats = (mix: string, property: string, stat: string) =>
+    runs
+      .filter((r) => mixOf(r.faults) === mix)
+      .map((r) => r.report.checks.find((c) => c.property === property)?.stats[stat])
+      .filter((s) => s !== undefined);
+  const histogram = (title: string, property: string, stat: string) => {
+    if (hidden(property)) return;
+    const byMix = mixes.map((mix) => [mix, addUp(stats(mix, property, stat))] as const);
+    const columns = uniq(byMix.flatMap(([, h]) => Object.keys(h))).sort((a, b) => Number(a) - Number(b));
+    if (columns.length === 0) return;
+    parts.push(
+      `**${title}**`,
+      table(
+        ['Faults', ...columns],
+        byMix.map(([mix, h]) => [mix, ...columns.map((c) => h[c] ?? 0)]),
+      ),
+    );
+  };
+  histogram('Completions per job', 'at_most_n_runs', 'completionsPerJob');
+  histogram('Executions per job, failed and interrupted ones included', 'at_most_n_runs', 'executionsPerJob');
+  histogram('Completions per workflow step', 'activity_runs', 'completionsPerStep');
+  histogram('Executions per workflow step, interrupted ones included', 'activity_runs', 'executionsPerStep');
+
+  const late = mixes.flatMap((mix) => {
+    const found = stats(mix, 'no_early_start', 'latenessMs') as Record<string, number>[];
+    const usable = found.filter((s) => s.p50 !== undefined);
+    if (usable.length === 0) return [];
+    const range = (k: string) => {
+      const values = usable.map((s) => s[k]!);
+      const [low, high] = [Math.min(...values), Math.max(...values)];
+      return low === high ? low : `${low} to ${high}`;
+    };
+    return [[mix, usable.length, range('p50'), range('p95'), range('p99'), range('max')]];
+  });
+  if (late.length > 0 && !hidden('no_early_start')) {
+    parts.push(
+      '**How late delayed jobs start, in ms** (lowest to highest over the runs)',
+      table(['Faults', 'Runs', 'Median', '95%', '99%', 'Latest'], late),
+    );
+  }
+  return parts.join('\n\n') || 'Nothing to show.';
+}
+
+function findingsSection(input: ReportInput): string {
+  const parts: string[] = [];
+  for (const [key, found] of groupFindings(input.runs)) {
+    if (found.some(({ finding }) => isConfidential(finding, input.triage))) {
+      parts.push(`### Under disclosure\n\nOne finding is being discussed with the maintainers.`);
+      continue;
+    }
+    const { finding } = found[0]!;
+    const verdict = input.triage.findings[key];
+    // The anomaly with the least evidence is the quickest to follow.
+    const [shortest] = found
+      .flatMap(({ run, finding: f }) => f.examples.map((example) => ({ run, example })))
+      .sort((a, b) => a.example.evidence.length - b.example.evidence.length);
+    const total = sum(found.map((f) => f.finding.count));
+    parts.push(
+      `### ${key}`,
+      [
+        `- **Seen:** ${count(total, 'time')} in ${found.length} of ${count(input.runs.length, 'run')}`,
+        `- **Under:** ${uniq(found.map((f) => mixOf(f.run.faults))).join('; ')}`,
+        `- **Triage:** ${verdict ? `${verdict.class}. ${verdict.note}` : 'not triaged yet'}`,
+        ...(finding.because ? [`- **Why it is not a violation:** ${finding.because}`] : []),
+      ].join('\n'),
+    );
+    if (shortest) {
+      parts.push(
+        `Example, from run \`${shortest.run.meta.runId}\` (seed ${shortest.run.meta.options.seed}): ${shortest.example.summary}.`,
+        `\`\`\`text\n${timeline(shortest.run, shortest.example)}\n\`\`\``,
+      );
+    }
+    const reproducer = found.map((f) => f.run.reproducer).find((r) => r?.finding === key);
+    if (reproducer) {
+      const faults = reproducer.schedule.map(
+        (e) => `- at ${e.at} ms: ${e.type} on ${e.targets.join(', ')} for ${e.durationMs} ms`,
+      );
+      parts.push(
+        `Smallest fault schedule that still triggers it, down from ${count(reproducer.shrunkFrom?.faults ?? 0, 'fault')}:`,
+        faults.join('\n') || '- no faults at all',
+      );
+    }
+  }
+  return parts.join('\n\n') || 'No anomalies of any kind.';
+}
+
+export function buildReport(input: ReportInput): string {
+  const [first] = input.runs;
+  if (!first) throw new Error(`there are no usable runs of ${input.system}`);
+  const commits = uniq(input.runs.map((r) => r.meta.faultline.commit.slice(0, 12)));
+  const recommendations = input.triage.recommendations.map((r) => `- ${r}`).join('\n');
+  return `# ${input.title}: draft report
+
+> **Draft, not published.** The maintainers have not seen this yet. Do not share it.
+
+## Setup
+
+${setupSection(input)}
+
+## What the documentation promises
+
+${promisesSection(input.guarantees)}
+
+## Runs
+
+${volumeSection(input)}
+
+## Results
+
+${resultsSection(input)}
+
+"Held" means that no run broke the promise. It does not prove that none ever will.
+
+## Distributions
+
+${distributionsSection(input)}
+
+## Findings
+
+${findingsSection(input)}
+
+## Recommendations for operators
+
+${recommendations || 'None yet.'}
+
+## Reproduce
+
+Check out Faultline at ${commits.map((c) => `\`${c}\``).join(' or ')} and repeat any run with its own workload and faults:
+
+\`\`\`bash
+pnpm faultline repro <run>
+\`\`\`
+
+A seed fixes the workload and the fault schedule, but not every interleaving, so timings differ between runs.
+`;
+}
+
+export function readTriage(system: string): Triage {
+  const path = join(repoRoot, 'reports', system, 'triage.yaml');
+  if (!existsSync(path)) return triage.parse({});
+  const parsed = triage.safeParse(parse(readFileSync(path, 'utf8')) ?? {});
+  if (!parsed.success) throw new Error(`${path}: ${z.prettifyError(parsed.error)}`);
+  return parsed.data;
+}
+
+function loadReportRuns(system: string): { runs: ReportRun[]; excluded: number } {
+  const runs: ReportRun[] = [];
+  let excluded = 0;
+  for (const id of existsSync(runsDir) ? readdirSync(runsDir).sort() : []) {
+    if (!id.startsWith(`${system}-`) || !existsSync(join(runsDir, id, 'meta.json'))) continue;
+    const saved = loadRun(id);
+    if (saved.meta.system !== system) continue;
+    if (saved.meta.problems.length > 0) {
+      excluded++;
+      continue;
+    }
+    const path = join(saved.dir, 'reproducer.json');
+    runs.push({
+      meta: saved.meta,
+      faults: saved.faults,
+      history: saved.history,
+      report: checkRun(saved),
+      ...(existsSync(path) && { reproducer: JSON.parse(readFileSync(path, 'utf8')) as Reproducer }),
+    });
+  }
+  return { runs, excluded };
+}
+
+export interface WrittenReport {
+  path: string;
+  runs: number;
+  /** Findings kept out of the draft, and where their details went. */
+  confidential: { finding: string; path: string }[];
+  untriaged: string[];
+}
+
+/** Write `reports/<system>/draft.md`, and a private file for every finding that must stay private. */
+export function writeReport(system: string): WrittenReport {
+  const adapter = findAdapter(system);
+  const input: ReportInput = {
+    title: adapter.title,
+    system: adapter.system,
+    ...loadReportRuns(adapter.system),
+    guarantees: guaranteesFor(adapter.system),
+    triage: readTriage(adapter.system),
+  };
+  const dir = join(repoRoot, 'reports', adapter.system);
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, 'draft.md');
+  writeFileSync(path, buildReport(input));
+
+  const confidential: WrittenReport['confidential'] = [];
+  const untriaged: string[] = [];
+  for (const [key, found] of groupFindings(input.runs)) {
+    if (!input.triage.findings[key]) untriaged.push(key);
+    if (!found.some(({ finding }) => isConfidential(finding, input.triage))) continue;
+    const privateDir = join(repoRoot, 'private', 'disclosures');
+    mkdirSync(privateDir, { recursive: true });
+    const file = join(privateDir, `${adapter.system}-${key.replace('/', '-')}.md`);
+    // Never overwrite: a person may have edited it.
+    if (!existsSync(file)) writeFileSync(file, disclosure(input, key, found));
+    confidential.push({ finding: key, path: relative(repoRoot, file) });
+  }
+  return { path, runs: input.runs.length, confidential, untriaged };
+}
+
+function disclosure(
+  input: ReportInput,
+  key: string,
+  found: readonly { run: ReportRun; finding: Finding }[],
+): string {
+  const { claim } = found.find((f) => f.finding.claim)?.finding ?? {};
+  const examples = found
+    .slice(0, 3)
+    .flatMap(({ run, finding }) =>
+      finding.examples
+        .slice(0, 1)
+        .map((e) => `### ${run.meta.runId}\n\n${e.summary}\n\n\`\`\`text\n${timeline(run, e)}\n\`\`\``),
+    );
+  const reproducer = found.map((f) => f.run.reproducer).find((r) => r?.finding === key);
+  return `# ${input.title}: ${key}
+
+**Private until disclosed.** Suspected, not confirmed. Rule out a harness bug and a misconfiguration first.
+
+- **Version:** ${uniq(found.map((f) => f.run.meta.capabilities.version)).join(', ')}
+- **Seen:** in ${found.length} of ${count(input.runs.length, 'run')}
+${claim ? `- **Documentation:** “${claim.quote}” (${claim.url})\n` : ''}
+## Configuration
+
+\`\`\`json
+${JSON.stringify(input.runs[0]!.meta.capabilities.config, null, 2)}
+\`\`\`
+
+## Timelines
+
+${examples.join('\n\n')}
+
+## Reproducer
+
+${
+  reproducer
+    ? `\`\`\`json\n${JSON.stringify(reproducer, null, 2)}\n\`\`\``
+    : `Run \`pnpm faultline shrink ${found[0]!.run.meta.runId} --finding ${key}\` first, then \`repro\` for the rate.`
+}
+`;
+}

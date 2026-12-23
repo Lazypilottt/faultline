@@ -1,0 +1,14 @@
+# What a person concluded about each finding. Read by `faultline report`.
+findings:
+  at_most_n_runs/duplicate:
+    class: documented behaviour
+    note: >-
+      The handler finished, but its completion never reached the database, because the connection
+      was cut or the database was restarting. pg-boss then retried the job.
+recommendations:
+  - >-
+    Make handlers idempotent, or record their effects in the same database transaction as the
+    completion of the job.
+  - >-
+    Set `heartbeatSeconds` for quick jobs. Without it, the jobs of a crashed worker wait until
+    `expireInSeconds`, 15 minutes by default.

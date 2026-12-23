@@ -3,6 +3,8 @@ dist/
 coverage/
 runs/
 private/
+# Drafts stay out of the repository until their maintainers have seen them.
+reports/*/draft.md
 .build/
 .venv/
 __pycache__/

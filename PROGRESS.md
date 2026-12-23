@@ -74,9 +74,18 @@
 - **Built:** `faultline shrink` and `faultline repro`. A reproducer file holds the versions, configuration, workload, remaining faults and the command to run it.
 - **Results on schedules of 20 faults:** `ack-first-queue` went down to one kill in 11 runs, and the finding came back in 10 of 10 repeats. `no-lock-queue` went down to no faults at all in 2 runs, and came back in 10 of 10. The second is right: that queue is broken without any help.
 
+## 12. Draft reports
+
+- **Built:** `faultline report --system <name>` writes `reports/<name>/draft.md` from the saved runs: setup, quoted promises, run volume, measured distributions, findings with timelines, triage and recommendations. Drafts are not tracked by git.
+- **Safeguard:** violations stay out of the draft unless `reports/<name>/triage.yaml` classes them as a harness bug or a misconfiguration. They go to `private/disclosures/` instead, which git ignores.
+- **Drafts so far:** BullMQ, pg-boss and Temporal, from the smoke runs only. None has a suspected violation.
+- **Long runs:** `scripts/long-runs.sh` is ready but has not been run. See **Needs you**.
+
 ## Needs you
 
 - Create the GitHub repository and push, so CI runs.
+- Run the long runs on a machine that does nothing else, 9 hours in all: `scripts/long-runs.sh 3 bullmq pg-boss temporal`. It rewrites the drafts at the end. Until then they rest on two-minute smoke runs, which is not enough to publish.
+- Read the drafts, send them to the maintainers, and decide when to publish. Nothing is published before that.
 
 ## Blocked
 

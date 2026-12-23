@@ -17,6 +17,7 @@ import {
   shrinkRun,
   type Reproducer,
 } from './repro.ts';
+import { writeReport } from './report.ts';
 import { run, type RunOptions } from './run.ts';
 import { errorText, parseDuration, repoRoot } from './util.ts';
 
@@ -230,6 +231,17 @@ program
     };
     const outcomes = await Promise.allSettled(findAdapter(flags.system).workloads.map(check));
     for (const o of outcomes) if (o.status === 'rejected') throw o.reason;
+  });
+
+program
+  .command('report')
+  .description('build the draft report for one system from its saved runs')
+  .requiredOption('--system <name>', 'the system to report on')
+  .action((flags: { system: string }) => {
+    const { path, runs, confidential, untriaged } = writeReport(flags.system);
+    console.log(`${path} (${runs} runs)`);
+    for (const c of confidential) console.log(`kept out of the draft: ${c.finding}, see ${c.path}`);
+    for (const key of untriaged) console.log(`not triaged yet: ${key}`);
   });
 
 program

@@ -1,0 +1,17 @@
+# What a person concluded about each finding. Read by `faultline report`.
+findings:
+  retry_bound/too-many-attempts:
+    class: documented behaviour
+    note: >-
+      The worker was cut off when the attempt failed, so BullMQ never heard of it and repeated it
+      under the same number once the job had stalled.
+recommendations:
+  - >-
+    Make processors idempotent. A worker that is paused or cut off for longer than `lockDuration`
+    loses its jobs to other workers but may still finish them.
+  - >-
+    Expect a job of a crashed worker to wait up to `lockDuration` plus `stalledInterval`, one
+    minute with the defaults, before it runs again.
+  - >-
+    Know what `maxStalledCount` does. A job that stalls more often than this, by default more than
+    once, ends up failed even if it has attempts left.

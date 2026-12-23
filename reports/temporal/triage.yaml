@@ -1,0 +1,22 @@
+# What a person concluded about each finding. Read by `faultline report`.
+findings:
+  activity_runs/duplicate:
+    class: documented behaviour
+    note: >-
+      The activity finished, but its result never reached the server, because the worker was cut off
+      or the server was down. Temporal then retried the activity.
+  step_not_rerun/late-start:
+    class: documented behaviour
+    note: >-
+      A paused worker had already been given the activity. By the time it resumed, the activity had
+      timed out, been retried elsewhere, and the workflow had moved on.
+recommendations:
+  - >-
+    Make activities idempotent, for example with a key made of the workflow ID and the activity
+    ID. Temporal runs workflow code effectively once, but activities at least once.
+  - >-
+    Choose the Start-To-Close Timeout with care. The retry after a crash only starts once it has
+    passed, so a long timeout means slow recovery. Long activities should send heartbeats.
+  - >-
+    Set the Workflow Id Reuse Policy to Reject Duplicate where one ID must never run twice. The
+    default allows a second run once the first has closed.
