@@ -1,0 +1,39 @@
+{
+  "system": "no-lock-queue",
+  "title": "No-lock queue (planted bug)",
+  "version": "1",
+  "published": "2026-12-23",
+  "runs": 10,
+  "minutes": 5,
+  "results": [
+    {
+      "property": "no_lost_work",
+      "checked": 6000,
+      "state": "held",
+      "expected": 0
+    },
+    {
+      "property": "at_most_n_runs",
+      "checked": 6000,
+      "state": "explained",
+      "expected": 2509
+    },
+    {
+      "property": "retry_bound",
+      "checked": 6000,
+      "state": "measured",
+      "expected": 0
+    }
+  ],
+  "histories": [
+    {
+      "id": "no-lock-queue-261223044647-np78",
+      "seed": 2,
+      "workload": "jobs",
+      "faults": "none",
+      "findings": [
+        "at_most_n_runs/duplicate"
+      ]
+    }
+  ]
+}

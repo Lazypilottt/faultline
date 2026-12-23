@@ -1,0 +1,7 @@
+{"id":"fault-1","type":"partition","durationMs":14983,"targets":["worker-1","worker-2"],"at":31073}
+{"id":"fault-2","type":"partition","durationMs":6715,"targets":["worker-1","worker-3"],"at":48056}
+{"id":"fault-3","type":"partition","durationMs":19253,"targets":["worker-3"],"at":58953}
+{"id":"fault-4","type":"kill","durationMs":4125,"targets":["worker-1"],"at":63941}
+{"id":"fault-5","type":"partition","durationMs":15217,"targets":["worker-1"],"at":80206}
+{"id":"fault-6","type":"kill","durationMs":1964,"targets":["worker-2"],"at":88366}
+{"id":"fault-7","type":"partition","durationMs":19767,"targets":["worker-1","worker-3"],"at":97423}

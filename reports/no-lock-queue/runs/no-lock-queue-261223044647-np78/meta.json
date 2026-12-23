@@ -1,0 +1,124 @@
+{
+  "runId": "no-lock-queue-261223044647-np78",
+  "system": "no-lock-queue",
+  "startedAt": "2026-12-23T04:46:47.181Z",
+  "finishedAt": "2026-12-23T04:47:29.287Z",
+  "options": {
+    "system": "no-lock-queue",
+    "faults": "none",
+    "seed": 2,
+    "durationMs": 30000,
+    "ratePerSec": 20,
+    "jobDurationMs": 500,
+    "intensity": 12,
+    "drainTimeoutMs": 60000
+  },
+  "explicitSchedule": false,
+  "workload": {
+    "kind": "jobs",
+    "seed": 2,
+    "ratePerSec": 20,
+    "durationMs": 30000,
+    "options": [],
+    "jobDurationMs": 500
+  },
+  "nodes": [
+    {
+      "name": "control",
+      "role": "control"
+    },
+    {
+      "name": "db",
+      "role": "db"
+    },
+    {
+      "name": "witness",
+      "role": "witness"
+    },
+    {
+      "name": "worker-1",
+      "role": "worker"
+    },
+    {
+      "name": "worker-2",
+      "role": "worker"
+    },
+    {
+      "name": "worker-3",
+      "role": "worker"
+    }
+  ],
+  "capabilities": {
+    "protocolVersion": 1,
+    "system": "no-lock-queue",
+    "version": "1",
+    "workloads": [
+      "jobs"
+    ],
+    "options": [],
+    "config": {}
+  },
+  "images": {
+    "worker-3": {
+      "image": "faultline/no-lock-queue:3ca4ffab76cd",
+      "id": "sha256:07fc5405df6537a6fc751c11181d5e7f8e9f5b8fa54c53b0aff5f5064e27daa3",
+      "digests": [
+        "faultline/no-lock-queue@sha256:07fc5405df6537a6fc751c11181d5e7f8e9f5b8fa54c53b0aff5f5064e27daa3"
+      ]
+    },
+    "worker-2": {
+      "image": "faultline/no-lock-queue:3ca4ffab76cd",
+      "id": "sha256:07fc5405df6537a6fc751c11181d5e7f8e9f5b8fa54c53b0aff5f5064e27daa3",
+      "digests": [
+        "faultline/no-lock-queue@sha256:07fc5405df6537a6fc751c11181d5e7f8e9f5b8fa54c53b0aff5f5064e27daa3"
+      ]
+    },
+    "worker-1": {
+      "image": "faultline/no-lock-queue:3ca4ffab76cd",
+      "id": "sha256:07fc5405df6537a6fc751c11181d5e7f8e9f5b8fa54c53b0aff5f5064e27daa3",
+      "digests": [
+        "faultline/no-lock-queue@sha256:07fc5405df6537a6fc751c11181d5e7f8e9f5b8fa54c53b0aff5f5064e27daa3"
+      ]
+    },
+    "control": {
+      "image": "faultline/no-lock-queue:3ca4ffab76cd",
+      "id": "sha256:07fc5405df6537a6fc751c11181d5e7f8e9f5b8fa54c53b0aff5f5064e27daa3",
+      "digests": [
+        "faultline/no-lock-queue@sha256:07fc5405df6537a6fc751c11181d5e7f8e9f5b8fa54c53b0aff5f5064e27daa3"
+      ]
+    },
+    "witness": {
+      "image": "postgres:16-alpine",
+      "id": "sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93",
+      "digests": [
+        "postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93"
+      ]
+    },
+    "db": {
+      "image": "postgres:16-alpine",
+      "id": "sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93",
+      "digests": [
+        "postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93"
+      ]
+    }
+  },
+  "host": {
+    "kernel": "6.18.44-fc-v5705",
+    "arch": "x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "memoryMb": 16087,
+    "docker": "29.10.1"
+  },
+  "faultline": {
+    "commit": "a9a5d299ca2699ac5df080c18ddf7a424b141b26",
+    "dirty": false
+  },
+  "drained": true,
+  "pressure": {
+    "cpu": 12,
+    "io": 1,
+    "memory": 0
+  },
+  "problems": []
+}

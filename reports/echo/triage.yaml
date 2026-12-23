@@ -3,3 +3,21 @@ findings:
     class: documented behaviour
     note: >-
       The worker died, or was cut off, between finishing the job and marking it as done.
+  retry_bound/too-many-attempts:
+    class: documented behaviour
+    note: >-
+      The worker could not record the failed attempt, so another one repeated it under the same
+      number.
+  activity_runs/duplicate:
+    class: documented behaviour
+    note: >-
+      Echo runs a workflow as one job and does not remember single steps. After an interruption it
+      starts from the first step.
+  step_not_rerun/rerun:
+    class: documented behaviour
+    note: >-
+      The same thing, seen from the step's side: it runs again although the workflow had moved on.
+  step_not_rerun/late-start:
+    class: documented behaviour
+    note: >-
+      The same thing again, on a worker that had been cut off before.

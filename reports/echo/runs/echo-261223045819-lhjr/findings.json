@@ -1,0 +1,1156 @@
+{
+  "system": "echo",
+  "version": "1",
+  "findings": [
+    {
+      "property": "step_not_rerun",
+      "category": "late-start",
+      "kind": "measurement",
+      "severity": "info",
+      "because": "the worker had been cut off and may have received the step before the engine moved on",
+      "count": 8,
+      "ids": [
+        "wf-62/1",
+        "wf-62/2",
+        "wf-62/3",
+        "wf-62/4"
+      ],
+      "examples": [
+        {
+          "category": "late-start",
+          "ids": [
+            "wf-62/1"
+          ],
+          "summary": "wf-62/1 started again on worker-3 27710 ms after wf-62/2 had started",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "01728e5c-92b8-4920-a7b2-2be412e74ad2",
+              "job_or_step_id": "wf-62/1",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001933657.761,
+              "finished_at": 1798001933950.352,
+              "attempt": 1,
+              "payload_hash": "f575d2d084a1f651",
+              "outcome": "ok",
+              "mono_start": 10709163545,
+              "mono_end": 10709456147,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "2b09dff0-d529-4f68-944c-17af94b499ab",
+              "job_or_step_id": "wf-62/1",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961661.208,
+              "finished_at": 1798001961954.4138,
+              "attempt": 1,
+              "payload_hash": "f575d2d084a1f651",
+              "outcome": "ok",
+              "mono_start": 10737166823,
+              "mono_end": 10737460195,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "cd8fe978-d6e9-4581-abd7-b68a3ed89b15",
+              "job_or_step_id": "wf-62/1",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001989595.9119,
+              "finished_at": 1798001989888.7551,
+              "attempt": 1,
+              "payload_hash": "f575d2d084a1f651",
+              "outcome": "ok",
+              "mono_start": 10765101511,
+              "mono_end": 10765394458,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "a4f1743d-7426-443f-8d76-edd00f0986e4",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001933950.831,
+              "finished_at": 1798001934244.204,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10709456802,
+              "mono_end": 10709749862,
+              "data": {
+                "execution": "wf-62"
+              }
+            }
+          ]
+        },
+        {
+          "category": "late-start",
+          "ids": [
+            "wf-62/1"
+          ],
+          "summary": "wf-62/1 started again on worker-3 55645 ms after wf-62/2 had started",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "01728e5c-92b8-4920-a7b2-2be412e74ad2",
+              "job_or_step_id": "wf-62/1",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001933657.761,
+              "finished_at": 1798001933950.352,
+              "attempt": 1,
+              "payload_hash": "f575d2d084a1f651",
+              "outcome": "ok",
+              "mono_start": 10709163545,
+              "mono_end": 10709456147,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "2b09dff0-d529-4f68-944c-17af94b499ab",
+              "job_or_step_id": "wf-62/1",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961661.208,
+              "finished_at": 1798001961954.4138,
+              "attempt": 1,
+              "payload_hash": "f575d2d084a1f651",
+              "outcome": "ok",
+              "mono_start": 10737166823,
+              "mono_end": 10737460195,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "cd8fe978-d6e9-4581-abd7-b68a3ed89b15",
+              "job_or_step_id": "wf-62/1",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001989595.9119,
+              "finished_at": 1798001989888.7551,
+              "attempt": 1,
+              "payload_hash": "f575d2d084a1f651",
+              "outcome": "ok",
+              "mono_start": 10765101511,
+              "mono_end": 10765394458,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "a4f1743d-7426-443f-8d76-edd00f0986e4",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001933950.831,
+              "finished_at": 1798001934244.204,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10709456802,
+              "mono_end": 10709749862,
+              "data": {
+                "execution": "wf-62"
+              }
+            }
+          ]
+        },
+        {
+          "category": "late-start",
+          "ids": [
+            "wf-62/2"
+          ],
+          "summary": "wf-62/2 started again on worker-3 27710 ms after wf-62/3 had started",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "a4f1743d-7426-443f-8d76-edd00f0986e4",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001933950.831,
+              "finished_at": 1798001934244.204,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10709456802,
+              "mono_end": 10709749862,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "0b1b3e59-9fb2-44a8-807b-02862f05528b",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961955.029,
+              "finished_at": 1798001962247.7888,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10737460962,
+              "mono_end": 10737753480,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "896490e1-82eb-4823-9257-dce28477bfcd",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001989889.263,
+              "finished_at": 1798001990182.394,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10765395232,
+              "mono_end": 10765688113,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "0e8fb79e-1c67-4acb-b4db-d800b7243a24",
+              "job_or_step_id": "wf-62/3",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001934244.89,
+              "finished_at": 1798001934538.03,
+              "attempt": 1,
+              "payload_hash": "3ef61efe4e07462a",
+              "outcome": "ok",
+              "mono_start": 10709750754,
+              "mono_end": 10710043697,
+              "data": {
+                "execution": "wf-62"
+              }
+            }
+          ]
+        },
+        {
+          "category": "late-start",
+          "ids": [
+            "wf-62/2"
+          ],
+          "summary": "wf-62/2 started again on worker-3 55644 ms after wf-62/3 had started",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "a4f1743d-7426-443f-8d76-edd00f0986e4",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001933950.831,
+              "finished_at": 1798001934244.204,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10709456802,
+              "mono_end": 10709749862,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "0b1b3e59-9fb2-44a8-807b-02862f05528b",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961955.029,
+              "finished_at": 1798001962247.7888,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10737460962,
+              "mono_end": 10737753480,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "896490e1-82eb-4823-9257-dce28477bfcd",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001989889.263,
+              "finished_at": 1798001990182.394,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10765395232,
+              "mono_end": 10765688113,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "0e8fb79e-1c67-4acb-b4db-d800b7243a24",
+              "job_or_step_id": "wf-62/3",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001934244.89,
+              "finished_at": 1798001934538.03,
+              "attempt": 1,
+              "payload_hash": "3ef61efe4e07462a",
+              "outcome": "ok",
+              "mono_start": 10709750754,
+              "mono_end": 10710043697,
+              "data": {
+                "execution": "wf-62"
+              }
+            }
+          ]
+        },
+        {
+          "category": "late-start",
+          "ids": [
+            "wf-62/3"
+          ],
+          "summary": "wf-62/3 started again on worker-3 27710 ms after wf-62/4 had started",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "0e8fb79e-1c67-4acb-b4db-d800b7243a24",
+              "job_or_step_id": "wf-62/3",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001934244.89,
+              "finished_at": 1798001934538.03,
+              "attempt": 1,
+              "payload_hash": "3ef61efe4e07462a",
+              "outcome": "ok",
+              "mono_start": 10709750754,
+              "mono_end": 10710043697,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "699edbaa-8c68-4813-a29f-5309f0bd71f1",
+              "job_or_step_id": "wf-62/3",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001962248.525,
+              "finished_at": 1798001962541.726,
+              "attempt": 1,
+              "payload_hash": "3ef61efe4e07462a",
+              "outcome": "ok",
+              "mono_start": 10737754431,
+              "mono_end": 10738047415,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "a477052e-2a14-4a9d-95d6-7a883449ac28",
+              "job_or_step_id": "wf-62/3",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001990183,
+              "finished_at": 1798001990475.62,
+              "attempt": 1,
+              "payload_hash": "3ef61efe4e07462a",
+              "outcome": "ok",
+              "mono_start": 10765688929,
+              "mono_end": 10765981318,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "32967e7f-a94b-4dbf-9a57-0e9b1f1ab47a",
+              "job_or_step_id": "wf-62/4",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001934538.676,
+              "finished_at": 1798001934831.851,
+              "attempt": 1,
+              "payload_hash": "ffaac790ff0afe8d",
+              "outcome": "ok",
+              "mono_start": 10710044559,
+              "mono_end": 10710337552,
+              "data": {
+                "execution": "wf-62"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "property": "step_not_rerun",
+      "category": "rerun",
+      "kind": "measurement",
+      "severity": "info",
+      "because": "documented: \"A workflow is one job. If it is interrupted, all of its steps run again, also those that were finished.\" (adapters/echo/README.md)",
+      "count": 8,
+      "ids": [
+        "wf-117/1",
+        "wf-117/2",
+        "wf-117/3",
+        "wf-117/4",
+        "wf-160/1",
+        "wf-160/2",
+        "wf-160/3",
+        "wf-160/4"
+      ],
+      "examples": [
+        {
+          "category": "rerun",
+          "ids": [
+            "wf-117/1"
+          ],
+          "summary": "wf-117/1 started again on worker-2 27185 ms after wf-117/2 had started",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "1ac25761-f6b7-4a4a-a14f-8641f9825135",
+              "job_or_step_id": "wf-117/1",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961179.945,
+              "finished_at": 1798001961357.1228,
+              "attempt": 1,
+              "payload_hash": "f11293a6f60ef9d6",
+              "outcome": "ok",
+              "mono_start": 10736685678,
+              "mono_end": 10736862738,
+              "data": {
+                "execution": "wf-117"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "284c62c2-1d7a-4b3b-93d8-edb4220f019b",
+              "job_or_step_id": "wf-117/1",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001988542.451,
+              "finished_at": 1798001988718.8088,
+              "attempt": 1,
+              "payload_hash": "f11293a6f60ef9d6",
+              "outcome": "ok",
+              "mono_start": 10764048308,
+              "mono_end": 10764224499,
+              "data": {
+                "execution": "wf-117"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "0e307436-3567-4514-84f7-d7a0fb93e3bc",
+              "job_or_step_id": "wf-117/2",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961357.764,
+              "finished_at": 1798001961535.072,
+              "attempt": 1,
+              "payload_hash": "f9bb842da7a8c39f",
+              "outcome": "ok",
+              "mono_start": 10736863663,
+              "mono_end": 10737040670,
+              "data": {
+                "execution": "wf-117"
+              }
+            }
+          ]
+        },
+        {
+          "category": "rerun",
+          "ids": [
+            "wf-117/2"
+          ],
+          "summary": "wf-117/2 started again on worker-2 27184 ms after wf-117/3 had started",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "0e307436-3567-4514-84f7-d7a0fb93e3bc",
+              "job_or_step_id": "wf-117/2",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961357.764,
+              "finished_at": 1798001961535.072,
+              "attempt": 1,
+              "payload_hash": "f9bb842da7a8c39f",
+              "outcome": "ok",
+              "mono_start": 10736863663,
+              "mono_end": 10737040670,
+              "data": {
+                "execution": "wf-117"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "2ff5859f-7b9a-42f1-b486-254373d244c4",
+              "job_or_step_id": "wf-117/2",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001988719.473,
+              "finished_at": 1798001988896.0112,
+              "attempt": 1,
+              "payload_hash": "f9bb842da7a8c39f",
+              "outcome": "ok",
+              "mono_start": 10764225360,
+              "mono_end": 10764401659,
+              "data": {
+                "execution": "wf-117"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "166892c1-cffd-4251-81a2-f5bc24514840",
+              "job_or_step_id": "wf-117/3",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961535.772,
+              "finished_at": 1798001961713.729,
+              "attempt": 1,
+              "payload_hash": "1d0fb8b210db1a9c",
+              "outcome": "ok",
+              "mono_start": 10737041613,
+              "mono_end": 10737219330,
+              "data": {
+                "execution": "wf-117"
+              }
+            }
+          ]
+        },
+        {
+          "category": "rerun",
+          "ids": [
+            "wf-117/3"
+          ],
+          "summary": "wf-117/3 started again on worker-2 27183 ms after wf-117/4 had started",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "166892c1-cffd-4251-81a2-f5bc24514840",
+              "job_or_step_id": "wf-117/3",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961535.772,
+              "finished_at": 1798001961713.729,
+              "attempt": 1,
+              "payload_hash": "1d0fb8b210db1a9c",
+              "outcome": "ok",
+              "mono_start": 10737041613,
+              "mono_end": 10737219330,
+              "data": {
+                "execution": "wf-117"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "51e887c9-53ac-4dc7-baac-d4a1163d12c3",
+              "job_or_step_id": "wf-117/3",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001988897.137,
+              "finished_at": 1798001989074.251,
+              "attempt": 1,
+              "payload_hash": "1d0fb8b210db1a9c",
+              "outcome": "ok",
+              "mono_start": 10764402970,
+              "mono_end": 10764579879,
+              "data": {
+                "execution": "wf-117"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "8566c14a-7535-4a0c-8200-27bbc336fc77",
+              "job_or_step_id": "wf-117/4",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961714.528,
+              "finished_at": 1798001961890.775,
+              "attempt": 1,
+              "payload_hash": "86cff6426aee5b13",
+              "outcome": "ok",
+              "mono_start": 10737220339,
+              "mono_end": 10737396384,
+              "data": {
+                "execution": "wf-117"
+              }
+            }
+          ]
+        },
+        {
+          "category": "rerun",
+          "ids": [
+            "wf-117/4"
+          ],
+          "summary": "wf-117/4 started again on worker-2 27184 ms after wf-117/5 had started",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "8566c14a-7535-4a0c-8200-27bbc336fc77",
+              "job_or_step_id": "wf-117/4",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961714.528,
+              "finished_at": 1798001961890.775,
+              "attempt": 1,
+              "payload_hash": "86cff6426aee5b13",
+              "outcome": "ok",
+              "mono_start": 10737220339,
+              "mono_end": 10737396384,
+              "data": {
+                "execution": "wf-117"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "d0000489-76e8-4498-98ca-1e2f07475751",
+              "job_or_step_id": "wf-117/4",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001989075.021,
+              "finished_at": 1798001989251.769,
+              "attempt": 1,
+              "payload_hash": "86cff6426aee5b13",
+              "outcome": "ok",
+              "mono_start": 10764580853,
+              "mono_end": 10764757446,
+              "data": {
+                "execution": "wf-117"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "86c26d4d-cf21-4323-8b47-0734b2187c36",
+              "job_or_step_id": "wf-117/5",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961891.491,
+              "finished_at": 1798001962068.439,
+              "attempt": 1,
+              "payload_hash": "723fc1941b5fbdbb",
+              "outcome": "ok",
+              "mono_start": 10737397284,
+              "mono_end": 10737574052,
+              "data": {
+                "execution": "wf-117"
+              }
+            }
+          ]
+        },
+        {
+          "category": "rerun",
+          "ids": [
+            "wf-160/1"
+          ],
+          "summary": "wf-160/1 started again on worker-2 25214 ms after wf-160/2 had started",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "2580a3a3-f492-4cab-b6ca-db8521101d75",
+              "job_or_step_id": "wf-160/1",
+              "kind": "step",
+              "worker": "worker-1",
+              "started_at": 1798001982667.0872,
+              "finished_at": 1798001982863.375,
+              "attempt": 1,
+              "payload_hash": "fc5b2bbf761193f6",
+              "outcome": "ok",
+              "mono_start": 10758172802,
+              "mono_end": 10758368950,
+              "data": {
+                "execution": "wf-160"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "7d354c84-a0f6-4909-80f8-3fd3991bd47f",
+              "job_or_step_id": "wf-160/1",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798002008079.0762,
+              "finished_at": 1798002008275.124,
+              "attempt": 1,
+              "payload_hash": "fc5b2bbf761193f6",
+              "outcome": "ok",
+              "mono_start": 10783584800,
+              "mono_end": 10783780503,
+              "data": {
+                "execution": "wf-160"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "836b9252-9856-45ec-bafe-c50fa71c7618",
+              "job_or_step_id": "wf-160/2",
+              "kind": "step",
+              "worker": "worker-1",
+              "started_at": 1798001982864.656,
+              "finished_at": 1798001983061.393,
+              "attempt": 1,
+              "payload_hash": "4478eadd062f62f8",
+              "outcome": "ok",
+              "mono_start": 10758370337,
+              "mono_end": 10758567161,
+              "data": {
+                "execution": "wf-160"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "property": "activity_runs",
+      "category": "duplicate",
+      "kind": "measurement",
+      "severity": "info",
+      "because": "documented: \"A workflow is one job. If it is interrupted, all of its steps run again, also those that were finished.\" (adapters/echo/README.md)",
+      "count": 15,
+      "ids": [
+        "wf-62/1",
+        "wf-62/2",
+        "wf-62/3",
+        "wf-62/4",
+        "wf-62/5",
+        "wf-117/1",
+        "wf-117/2",
+        "wf-117/3",
+        "wf-117/4",
+        "wf-117/5",
+        "wf-160/1",
+        "wf-160/2",
+        "wf-160/3",
+        "wf-160/4",
+        "wf-160/5"
+      ],
+      "examples": [
+        {
+          "category": "duplicate",
+          "ids": [
+            "wf-62/1"
+          ],
+          "summary": "wf-62/1 completed 3 times, on worker-2, worker-3",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "01728e5c-92b8-4920-a7b2-2be412e74ad2",
+              "job_or_step_id": "wf-62/1",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001933657.761,
+              "finished_at": 1798001933950.352,
+              "attempt": 1,
+              "payload_hash": "f575d2d084a1f651",
+              "outcome": "ok",
+              "mono_start": 10709163545,
+              "mono_end": 10709456147,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "2b09dff0-d529-4f68-944c-17af94b499ab",
+              "job_or_step_id": "wf-62/1",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961661.208,
+              "finished_at": 1798001961954.4138,
+              "attempt": 1,
+              "payload_hash": "f575d2d084a1f651",
+              "outcome": "ok",
+              "mono_start": 10737166823,
+              "mono_end": 10737460195,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "cd8fe978-d6e9-4581-abd7-b68a3ed89b15",
+              "job_or_step_id": "wf-62/1",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001989595.9119,
+              "finished_at": 1798001989888.7551,
+              "attempt": 1,
+              "payload_hash": "f575d2d084a1f651",
+              "outcome": "ok",
+              "mono_start": 10765101511,
+              "mono_end": 10765394458,
+              "data": {
+                "execution": "wf-62"
+              }
+            }
+          ]
+        },
+        {
+          "category": "duplicate",
+          "ids": [
+            "wf-62/2"
+          ],
+          "summary": "wf-62/2 completed 3 times, on worker-2, worker-3",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "a4f1743d-7426-443f-8d76-edd00f0986e4",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001933950.831,
+              "finished_at": 1798001934244.204,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10709456802,
+              "mono_end": 10709749862,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "0b1b3e59-9fb2-44a8-807b-02862f05528b",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001961955.029,
+              "finished_at": 1798001962247.7888,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10737460962,
+              "mono_end": 10737753480,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "896490e1-82eb-4823-9257-dce28477bfcd",
+              "job_or_step_id": "wf-62/2",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001989889.263,
+              "finished_at": 1798001990182.394,
+              "attempt": 1,
+              "payload_hash": "ad077341dffbcbcb",
+              "outcome": "ok",
+              "mono_start": 10765395232,
+              "mono_end": 10765688113,
+              "data": {
+                "execution": "wf-62"
+              }
+            }
+          ]
+        },
+        {
+          "category": "duplicate",
+          "ids": [
+            "wf-62/3"
+          ],
+          "summary": "wf-62/3 completed 3 times, on worker-2, worker-3",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "0e8fb79e-1c67-4acb-b4db-d800b7243a24",
+              "job_or_step_id": "wf-62/3",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001934244.89,
+              "finished_at": 1798001934538.03,
+              "attempt": 1,
+              "payload_hash": "3ef61efe4e07462a",
+              "outcome": "ok",
+              "mono_start": 10709750754,
+              "mono_end": 10710043697,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "699edbaa-8c68-4813-a29f-5309f0bd71f1",
+              "job_or_step_id": "wf-62/3",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001962248.525,
+              "finished_at": 1798001962541.726,
+              "attempt": 1,
+              "payload_hash": "3ef61efe4e07462a",
+              "outcome": "ok",
+              "mono_start": 10737754431,
+              "mono_end": 10738047415,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "a477052e-2a14-4a9d-95d6-7a883449ac28",
+              "job_or_step_id": "wf-62/3",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001990183,
+              "finished_at": 1798001990475.62,
+              "attempt": 1,
+              "payload_hash": "3ef61efe4e07462a",
+              "outcome": "ok",
+              "mono_start": 10765688929,
+              "mono_end": 10765981318,
+              "data": {
+                "execution": "wf-62"
+              }
+            }
+          ]
+        },
+        {
+          "category": "duplicate",
+          "ids": [
+            "wf-62/4"
+          ],
+          "summary": "wf-62/4 completed 3 times, on worker-2, worker-3",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "32967e7f-a94b-4dbf-9a57-0e9b1f1ab47a",
+              "job_or_step_id": "wf-62/4",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001934538.676,
+              "finished_at": 1798001934831.851,
+              "attempt": 1,
+              "payload_hash": "ffaac790ff0afe8d",
+              "outcome": "ok",
+              "mono_start": 10710044559,
+              "mono_end": 10710337552,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "8a024a95-7cf0-41a3-a4e9-7cf52aa8120c",
+              "job_or_step_id": "wf-62/4",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001962542.4248,
+              "finished_at": 1798001962834.889,
+              "attempt": 1,
+              "payload_hash": "ffaac790ff0afe8d",
+              "outcome": "ok",
+              "mono_start": 10738048313,
+              "mono_end": 10738340567,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "b4c49006-a499-4fe0-ba80-64c43f298caa",
+              "job_or_step_id": "wf-62/4",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001990476.33,
+              "finished_at": 1798001990768.454,
+              "attempt": 1,
+              "payload_hash": "ffaac790ff0afe8d",
+              "outcome": "ok",
+              "mono_start": 10765982227,
+              "mono_end": 10766274221,
+              "data": {
+                "execution": "wf-62"
+              }
+            }
+          ]
+        },
+        {
+          "category": "duplicate",
+          "ids": [
+            "wf-62/5"
+          ],
+          "summary": "wf-62/5 completed 3 times, on worker-2, worker-3",
+          "evidence": [
+            {
+              "type": "effect",
+              "effect_id": "447c04ed-e68c-48af-b650-e3902c6b4584",
+              "job_or_step_id": "wf-62/5",
+              "kind": "step",
+              "worker": "worker-2",
+              "started_at": 1798001934832.612,
+              "finished_at": 1798001935125.53,
+              "attempt": 1,
+              "payload_hash": "15cc791daea8f62c",
+              "outcome": "ok",
+              "mono_start": 10710338354,
+              "mono_end": 10710631318,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "f4098c88-c2db-42ce-a956-2c673e25bf2a",
+              "job_or_step_id": "wf-62/5",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001962835.5789,
+              "finished_at": 1798001963128.793,
+              "attempt": 1,
+              "payload_hash": "15cc791daea8f62c",
+              "outcome": "ok",
+              "mono_start": 10738341418,
+              "mono_end": 10738634458,
+              "data": {
+                "execution": "wf-62"
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "1a05d91c-63f6-4ac8-a45f-d98102e6f7ff",
+              "job_or_step_id": "wf-62/5",
+              "kind": "step",
+              "worker": "worker-3",
+              "started_at": 1798001990769.0388,
+              "finished_at": 1798001991062.46,
+              "attempt": 1,
+              "payload_hash": "15cc791daea8f62c",
+              "outcome": "ok",
+              "mono_start": 10766274958,
+              "mono_end": 10766568128,
+              "data": {
+                "execution": "wf-62"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "property": "no_lost_work",
+      "checked": 0,
+      "stats": {
+        "outcomes": {}
+      }
+    },
+    {
+      "property": "at_most_n_runs",
+      "checked": 0,
+      "stats": {
+        "completionsPerJob": {},
+        "executionsPerJob": {}
+      }
+    },
+    {
+      "property": "concurrency_limit",
+      "checked": 0,
+      "stats": {}
+    },
+    {
+      "property": "retry_bound",
+      "checked": 0,
+      "stats": {
+        "failedAttemptsPerJob": {},
+        "failedWithAttemptsLeft": 0
+      }
+    },
+    {
+      "property": "no_early_start",
+      "checked": 0,
+      "stats": {
+        "latenessMs": {}
+      }
+    },
+    {
+      "property": "dedup_key_suppresses",
+      "checked": 0,
+      "stats": {
+        "ranAgainOutsideWindow": 0
+      }
+    },
+    {
+      "property": "workflow_completes",
+      "checked": 240,
+      "stats": {
+        "outcomes": {
+          "completed": 240
+        }
+      }
+    },
+    {
+      "property": "step_not_rerun",
+      "checked": 1200,
+      "stats": {}
+    },
+    {
+      "property": "activity_runs",
+      "checked": 1200,
+      "stats": {
+        "completionsPerStep": {
+          "1": 1185,
+          "2": 10,
+          "3": 5
+        },
+        "executionsPerStep": {
+          "1": 1184,
+          "2": 11,
+          "3": 5
+        }
+      }
+    },
+    {
+      "property": "workflow_dedup",
+      "checked": 23,
+      "stats": {}
+    },
+    {
+      "property": "llm_calls_once",
+      "checked": 0,
+      "stats": {
+        "callsPerAction": {},
+        "crashes": 2,
+        "repeatedCalls": 0,
+        "totalMicroUsd": 0,
+        "wastedMicroUsd": 0
+      }
+    },
+    {
+      "property": "charged_once",
+      "checked": 0,
+      "stats": {
+        "chargesPerRun": {},
+        "crashes": 2,
+        "extraCharges": 0,
+        "totalCents": 0,
+        "extraCents": 0
+      }
+    }
+  ],
+  "warnings": []
+}

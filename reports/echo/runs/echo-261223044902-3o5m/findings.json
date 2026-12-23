@@ -1,0 +1,463 @@
+{
+  "system": "echo",
+  "version": "1",
+  "findings": [
+    {
+      "property": "at_most_n_runs",
+      "category": "duplicate",
+      "kind": "measurement",
+      "severity": "info",
+      "because": "documented: \"A job may run more than once if a worker loses its database connection while running it.\" (adapters/echo/README.md)",
+      "count": 3,
+      "ids": [
+        "job-441",
+        "job-455",
+        "job-797"
+      ],
+      "examples": [
+        {
+          "category": "duplicate",
+          "ids": [
+            "job-441"
+          ],
+          "summary": "job-441 completed 2 times, on worker-2, worker-3",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-441",
+              "node": "control",
+              "wall": 1798001392040,
+              "mono": 10167547000,
+              "data": {
+                "spec": {
+                  "id": "job-441",
+                  "durationMs": 159,
+                  "delayMs": 1402,
+                  "maxAttempts": 4,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-441",
+              "node": "control",
+              "wall": 1798001392045,
+              "mono": 10167551441,
+              "data": {
+                "deduplicated": false
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "d2ee0e33-a921-4c65-a699-3001194ce749",
+              "job_or_step_id": "job-441",
+              "kind": "job",
+              "worker": "worker-2",
+              "started_at": 1798001393447.19,
+              "finished_at": 1798001393611.6719,
+              "attempt": 1,
+              "payload_hash": "d5bfc0e614e5b1b3",
+              "outcome": "ok",
+              "mono_start": 10168953188,
+              "mono_end": 10169116861,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "63b8bef0-8c75-4959-a4de-c8952801f97b",
+              "job_or_step_id": "job-441",
+              "kind": "job",
+              "worker": "worker-3",
+              "started_at": 1798001447104.062,
+              "finished_at": 1798001447265.606,
+              "attempt": 1,
+              "payload_hash": "d5bfc0e614e5b1b3",
+              "outcome": "ok",
+              "mono_start": 10222607446,
+              "mono_end": 10222769771,
+              "data": null
+            }
+          ]
+        },
+        {
+          "category": "duplicate",
+          "ids": [
+            "job-455"
+          ],
+          "summary": "job-455 completed 2 times, on worker-2, worker-3",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-455",
+              "node": "control",
+              "wall": 1798001393441,
+              "mono": 10168947439,
+              "data": {
+                "spec": {
+                  "id": "job-455",
+                  "durationMs": 222,
+                  "maxAttempts": 4,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-455",
+              "node": "control",
+              "wall": 1798001393443,
+              "mono": 10168949482,
+              "data": {
+                "deduplicated": false
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "72f96a02-bf2f-4167-a6d3-8a6f52bf8979",
+              "job_or_step_id": "job-455",
+              "kind": "job",
+              "worker": "worker-2",
+              "started_at": 1798001393447.6719,
+              "finished_at": 1798001393672.54,
+              "attempt": 1,
+              "payload_hash": "fb87309dad962e9d",
+              "outcome": "ok",
+              "mono_start": 10168953070,
+              "mono_end": 10169178319,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "9aaac0d5-273c-47b9-8b91-51f2ce3e2275",
+              "job_or_step_id": "job-455",
+              "kind": "job",
+              "worker": "worker-3",
+              "started_at": 1798001447105.9329,
+              "finished_at": 1798001447328.804,
+              "attempt": 1,
+              "payload_hash": "fb87309dad962e9d",
+              "outcome": "ok",
+              "mono_start": 10222611762,
+              "mono_end": 10222834623,
+              "data": null
+            }
+          ]
+        },
+        {
+          "category": "duplicate",
+          "ids": [
+            "job-797"
+          ],
+          "summary": "job-797 completed 2 times, on worker-1, worker-3",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-797",
+              "node": "control",
+              "wall": 1798001427641,
+              "mono": 10203147576,
+              "data": {
+                "spec": {
+                  "id": "job-797",
+                  "durationMs": 184,
+                  "maxAttempts": 4,
+                  "failFirst": 0,
+                  "dedupKey": "key-job-797"
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-797",
+              "node": "control",
+              "wall": 1798001427644,
+              "mono": 10203150882,
+              "data": {
+                "deduplicated": false
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "31c7b328-0477-467e-8c64-66f5a0bb6ba1",
+              "job_or_step_id": "job-797",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001427686.459,
+              "finished_at": 1798001427871.244,
+              "attempt": 1,
+              "payload_hash": "b50e6e4efdb73ae0",
+              "outcome": "ok",
+              "mono_start": 10203192339,
+              "mono_end": 10203377032,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "488ce802-32ec-44a3-a184-c21fbd3ef2c5",
+              "job_or_step_id": "job-797",
+              "kind": "job",
+              "worker": "worker-3",
+              "started_at": 1798001453274.055,
+              "finished_at": 1798001453459.968,
+              "attempt": 1,
+              "payload_hash": "b50e6e4efdb73ae0",
+              "outcome": "ok",
+              "mono_start": 10228776831,
+              "mono_end": 10228965593,
+              "data": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "property": "retry_bound",
+      "category": "too-many-attempts",
+      "kind": "measurement",
+      "severity": "info",
+      "because": "documented: \"A job may run more than once if a worker loses its database connection while running it.\" (adapters/echo/README.md)",
+      "count": 1,
+      "ids": [
+        "job-449"
+      ],
+      "examples": [
+        {
+          "category": "too-many-attempts",
+          "ids": [
+            "job-449"
+          ],
+          "summary": "job-449 was attempted 5 times with a maximum of 4",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-449",
+              "node": "control",
+              "wall": 1798001392841,
+              "mono": 10168348149,
+              "data": {
+                "spec": {
+                  "id": "job-449",
+                  "durationMs": 185,
+                  "maxAttempts": 4,
+                  "failFirst": 4
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-449",
+              "node": "control",
+              "wall": 1798001392845,
+              "mono": 10168351233,
+              "data": {
+                "deduplicated": false
+              }
+            },
+            {
+              "type": "effect",
+              "effect_id": "df2974c6-7d1d-4972-ac48-67cd8d47e454",
+              "job_or_step_id": "job-449",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001392896.004,
+              "finished_at": 1798001393082.4722,
+              "attempt": 1,
+              "payload_hash": "18e521fb288d0aac",
+              "outcome": "error",
+              "mono_start": 10168401797,
+              "mono_end": 10168588224,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "7c90fe5a-ccdd-4926-9207-72101ae1f6f3",
+              "job_or_step_id": "job-449",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001393085.557,
+              "finished_at": 1798001393270.822,
+              "attempt": 2,
+              "payload_hash": "18e521fb288d0aac",
+              "outcome": "error",
+              "mono_start": 10168591467,
+              "mono_end": 10168776444,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "5d4fc469-a6f4-4195-9a82-bbf3ec11c96b",
+              "job_or_step_id": "job-449",
+              "kind": "job",
+              "worker": "worker-3",
+              "started_at": 1798001393282.72,
+              "finished_at": 1798001393470.9111,
+              "attempt": 3,
+              "payload_hash": "18e521fb288d0aac",
+              "outcome": "error",
+              "mono_start": 10168788224,
+              "mono_end": 10168976145,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "9634163f-01a5-4049-8097-c99841959bbf",
+              "job_or_step_id": "job-449",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001418690.695,
+              "finished_at": 1798001418877.292,
+              "attempt": 3,
+              "payload_hash": "18e521fb288d0aac",
+              "outcome": "error",
+              "mono_start": 10194196528,
+              "mono_end": 10194383133,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "d271910d-f7e0-4bb3-aebe-96729c1515e3",
+              "job_or_step_id": "job-449",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001418879.438,
+              "finished_at": 1798001419064.875,
+              "attempt": 4,
+              "payload_hash": "18e521fb288d0aac",
+              "outcome": "error",
+              "mono_start": 10194385367,
+              "mono_end": 10194570695,
+              "data": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "property": "no_lost_work",
+      "checked": 1081,
+      "stats": {
+        "outcomes": {
+          "completed": 1034,
+          "failed": 47
+        }
+      }
+    },
+    {
+      "property": "at_most_n_runs",
+      "checked": 1081,
+      "stats": {
+        "completionsPerJob": {
+          "0": 47,
+          "1": 1031,
+          "2": 3
+        },
+        "executionsPerJob": {
+          "1": 861,
+          "2": 49,
+          "3": 60,
+          "4": 109,
+          "5": 2
+        }
+      }
+    },
+    {
+      "property": "concurrency_limit",
+      "checked": 0,
+      "stats": {}
+    },
+    {
+      "property": "retry_bound",
+      "checked": 1081,
+      "stats": {
+        "failedAttemptsPerJob": {
+          "0": 864,
+          "1": 46,
+          "2": 60,
+          "3": 63,
+          "4": 47,
+          "5": 1
+        },
+        "failedWithAttemptsLeft": 0
+      }
+    },
+    {
+      "property": "no_early_start",
+      "checked": 228,
+      "stats": {
+        "latenessMs": {
+          "min": 1,
+          "p50": 30,
+          "p95": 284,
+          "p99": 516,
+          "max": 602
+        }
+      }
+    },
+    {
+      "property": "dedup_key_suppresses",
+      "checked": 103,
+      "stats": {
+        "ranAgainOutsideWindow": 0
+      }
+    },
+    {
+      "property": "workflow_completes",
+      "checked": 0,
+      "stats": {
+        "outcomes": {}
+      }
+    },
+    {
+      "property": "step_not_rerun",
+      "checked": 0,
+      "stats": {}
+    },
+    {
+      "property": "activity_runs",
+      "checked": 0,
+      "stats": {
+        "completionsPerStep": {},
+        "executionsPerStep": {}
+      }
+    },
+    {
+      "property": "workflow_dedup",
+      "checked": 0,
+      "stats": {}
+    },
+    {
+      "property": "llm_calls_once",
+      "checked": 0,
+      "stats": {
+        "callsPerAction": {},
+        "crashes": 0,
+        "repeatedCalls": 0,
+        "totalMicroUsd": 0,
+        "wastedMicroUsd": 0
+      }
+    },
+    {
+      "property": "charged_once",
+      "checked": 0,
+      "stats": {
+        "chargesPerRun": {},
+        "crashes": 0,
+        "extraCharges": 0,
+        "totalCents": 0,
+        "extraCents": 0
+      }
+    }
+  ],
+  "warnings": []
+}

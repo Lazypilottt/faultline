@@ -1,0 +1,710 @@
+{
+  "system": "no-lock-queue",
+  "version": "1",
+  "findings": [
+    {
+      "property": "at_most_n_runs",
+      "category": "duplicate",
+      "kind": "violation",
+      "severity": "high",
+      "claim": {
+        "id": "never-twice",
+        "quote": "every job runs exactly once",
+        "url": "controls/README.md"
+      },
+      "count": 245,
+      "ids": [
+        "job-0",
+        "job-1",
+        "job-2",
+        "job-5",
+        "job-7",
+        "job-9",
+        "job-10",
+        "job-11",
+        "job-15",
+        "job-16",
+        "job-18",
+        "job-26",
+        "job-33",
+        "job-37",
+        "job-39",
+        "job-44",
+        "job-47",
+        "job-52",
+        "job-53",
+        "job-58",
+        "job-59",
+        "job-66",
+        "job-78",
+        "job-82",
+        "job-87",
+        "job-88",
+        "job-89",
+        "job-93",
+        "job-95",
+        "job-99",
+        "job-102",
+        "job-104",
+        "job-116",
+        "job-118",
+        "job-125",
+        "job-128",
+        "job-131",
+        "job-135",
+        "job-137",
+        "job-144",
+        "job-145",
+        "job-146",
+        "job-147",
+        "job-149",
+        "job-150",
+        "job-152",
+        "job-153",
+        "job-154",
+        "job-158",
+        "job-162",
+        "job-165",
+        "job-167",
+        "job-168",
+        "job-170",
+        "job-171",
+        "job-172",
+        "job-174",
+        "job-178",
+        "job-182",
+        "job-183",
+        "job-185",
+        "job-186",
+        "job-188",
+        "job-189",
+        "job-191",
+        "job-193",
+        "job-198",
+        "job-199",
+        "job-201",
+        "job-203",
+        "job-204",
+        "job-206",
+        "job-208",
+        "job-209",
+        "job-214",
+        "job-217",
+        "job-221",
+        "job-222",
+        "job-224",
+        "job-226",
+        "job-227",
+        "job-228",
+        "job-233",
+        "job-234",
+        "job-237",
+        "job-241",
+        "job-242",
+        "job-245",
+        "job-247",
+        "job-248",
+        "job-251",
+        "job-253",
+        "job-254",
+        "job-261",
+        "job-262",
+        "job-265",
+        "job-266",
+        "job-273",
+        "job-274",
+        "job-275",
+        "job-279",
+        "job-280",
+        "job-281",
+        "job-283",
+        "job-284",
+        "job-285",
+        "job-289",
+        "job-292",
+        "job-293",
+        "job-295",
+        "job-297",
+        "job-298",
+        "job-299",
+        "job-300",
+        "job-301",
+        "job-304",
+        "job-306",
+        "job-308",
+        "job-310",
+        "job-311",
+        "job-312",
+        "job-313",
+        "job-315",
+        "job-318",
+        "job-319",
+        "job-324",
+        "job-325",
+        "job-326",
+        "job-327",
+        "job-328",
+        "job-331",
+        "job-332",
+        "job-334",
+        "job-335",
+        "job-336",
+        "job-337",
+        "job-338",
+        "job-341",
+        "job-342",
+        "job-344",
+        "job-346",
+        "job-349",
+        "job-350",
+        "job-353",
+        "job-355",
+        "job-357",
+        "job-358",
+        "job-362",
+        "job-363",
+        "job-364",
+        "job-365",
+        "job-367",
+        "job-368",
+        "job-370",
+        "job-375",
+        "job-376",
+        "job-377",
+        "job-378",
+        "job-379",
+        "job-384",
+        "job-391",
+        "job-397",
+        "job-399",
+        "job-404",
+        "job-405",
+        "job-406",
+        "job-408",
+        "job-409",
+        "job-410",
+        "job-412",
+        "job-415",
+        "job-417",
+        "job-419",
+        "job-420",
+        "job-421",
+        "job-422",
+        "job-426",
+        "job-434",
+        "job-435",
+        "job-436",
+        "job-439",
+        "job-440",
+        "job-441",
+        "job-442",
+        "job-445",
+        "job-447",
+        "job-453",
+        "job-454",
+        "job-455",
+        "job-456",
+        "job-457",
+        "job-458",
+        "job-460",
+        "job-461",
+        "job-465",
+        "job-466",
+        "job-467",
+        "job-469",
+        "job-470",
+        "job-471",
+        "job-472",
+        "job-475",
+        "job-478",
+        "job-479",
+        "job-481",
+        "job-482",
+        "job-484",
+        "job-485",
+        "job-488",
+        "job-490",
+        "job-491",
+        "job-504",
+        "job-508",
+        "job-511",
+        "job-514",
+        "job-515",
+        "job-516",
+        "job-519",
+        "job-520",
+        "job-524",
+        "job-527",
+        "job-528",
+        "job-531",
+        "job-532",
+        "job-537",
+        "job-539",
+        "job-551",
+        "job-552",
+        "job-553",
+        "job-556",
+        "job-563",
+        "job-566",
+        "job-568",
+        "job-575",
+        "job-577",
+        "job-578",
+        "job-580",
+        "job-586",
+        "job-587",
+        "job-589",
+        "job-590",
+        "job-594",
+        "job-596",
+        "job-597",
+        "job-598"
+      ],
+      "examples": [
+        {
+          "category": "duplicate",
+          "ids": [
+            "job-0"
+          ],
+          "summary": "job-0 completed 2 times, on worker-1, worker-3",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-0",
+              "node": "control",
+              "wall": 1798001212642,
+              "mono": 9988148710,
+              "data": {
+                "spec": {
+                  "id": "job-0",
+                  "durationMs": 335,
+                  "maxAttempts": 1,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-0",
+              "node": "control",
+              "wall": 1798001212646,
+              "mono": 9988152824,
+              "data": {}
+            },
+            {
+              "type": "effect",
+              "effect_id": "621205b2-6bde-432e-93ae-82e86681b426",
+              "job_or_step_id": "job-0",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001212664.773,
+              "finished_at": 1798001213001.6501,
+              "attempt": 1,
+              "payload_hash": "b8d1dd1578cece96",
+              "outcome": "ok",
+              "mono_start": 9988160594,
+              "mono_end": 9988506267,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "0e432be4-7517-44df-af42-b96bb1b3b83d",
+              "job_or_step_id": "job-0",
+              "kind": "job",
+              "worker": "worker-3",
+              "started_at": 1798001212664.799,
+              "finished_at": 1798001213001.721,
+              "attempt": 1,
+              "payload_hash": "b8d1dd1578cece96",
+              "outcome": "ok",
+              "mono_start": 9988161761,
+              "mono_end": 9988506834,
+              "data": null
+            }
+          ]
+        },
+        {
+          "category": "duplicate",
+          "ids": [
+            "job-1"
+          ],
+          "summary": "job-1 completed 2 times, on worker-2",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-1",
+              "node": "control",
+              "wall": 1798001212691,
+              "mono": 9988198124,
+              "data": {
+                "spec": {
+                  "id": "job-1",
+                  "durationMs": 326,
+                  "maxAttempts": 1,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-1",
+              "node": "control",
+              "wall": 1798001212693,
+              "mono": 9988199811,
+              "data": {}
+            },
+            {
+              "type": "effect",
+              "effect_id": "2328d565-5318-4754-9c01-e011a59f9cd2",
+              "job_or_step_id": "job-1",
+              "kind": "job",
+              "worker": "worker-2",
+              "started_at": 1798001212708.246,
+              "finished_at": 1798001213035.552,
+              "attempt": 1,
+              "payload_hash": "0082691e412f0842",
+              "outcome": "ok",
+              "mono_start": 9988204237,
+              "mono_end": 9988540430,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "897929e8-b8ab-4c7f-83c6-6d9a079ca7c7",
+              "job_or_step_id": "job-1",
+              "kind": "job",
+              "worker": "worker-2",
+              "started_at": 1798001212706.23,
+              "finished_at": 1798001213035.0498,
+              "attempt": 1,
+              "payload_hash": "0082691e412f0842",
+              "outcome": "ok",
+              "mono_start": 9988205572,
+              "mono_end": 9988539813,
+              "data": null
+            }
+          ]
+        },
+        {
+          "category": "duplicate",
+          "ids": [
+            "job-2"
+          ],
+          "summary": "job-2 completed 2 times, on worker-3",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-2",
+              "node": "control",
+              "wall": 1798001212742,
+              "mono": 9988249044,
+              "data": {
+                "spec": {
+                  "id": "job-2",
+                  "durationMs": 289,
+                  "maxAttempts": 1,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-2",
+              "node": "control",
+              "wall": 1798001212744,
+              "mono": 9988250200,
+              "data": {}
+            },
+            {
+              "type": "effect",
+              "effect_id": "725778a7-0f22-47a2-9f7a-962e7d56736a",
+              "job_or_step_id": "job-2",
+              "kind": "job",
+              "worker": "worker-3",
+              "started_at": 1798001212750.125,
+              "finished_at": 1798001213039.731,
+              "attempt": 1,
+              "payload_hash": "cb1b747202e82eaa",
+              "outcome": "ok",
+              "mono_start": 9988255770,
+              "mono_end": 9988545260,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "8d077a46-d3fb-49ee-8ac5-b02e8deef89e",
+              "job_or_step_id": "job-2",
+              "kind": "job",
+              "worker": "worker-3",
+              "started_at": 1798001212759.0388,
+              "finished_at": 1798001213049.3,
+              "attempt": 1,
+              "payload_hash": "cb1b747202e82eaa",
+              "outcome": "ok",
+              "mono_start": 9988256407,
+              "mono_end": 9988555082,
+              "data": null
+            }
+          ]
+        },
+        {
+          "category": "duplicate",
+          "ids": [
+            "job-5"
+          ],
+          "summary": "job-5 completed 3 times, on worker-1, worker-3",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-5",
+              "node": "control",
+              "wall": 1798001212891,
+              "mono": 9988397749,
+              "data": {
+                "spec": {
+                  "id": "job-5",
+                  "durationMs": 446,
+                  "maxAttempts": 1,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-5",
+              "node": "control",
+              "wall": 1798001212893,
+              "mono": 9988399234,
+              "data": {}
+            },
+            {
+              "type": "effect",
+              "effect_id": "1b377216-fa61-4bd7-8940-aab27888a4cb",
+              "job_or_step_id": "job-5",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001212919.758,
+              "finished_at": 1798001213366.506,
+              "attempt": 1,
+              "payload_hash": "c2bffd60aadd7e35",
+              "outcome": "ok",
+              "mono_start": 9988425469,
+              "mono_end": 9988872171,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "de5c608e-9690-4cd8-ab5e-c3c3da1e4776",
+              "job_or_step_id": "job-5",
+              "kind": "job",
+              "worker": "worker-3",
+              "started_at": 1798001212920.369,
+              "finished_at": 1798001213367.576,
+              "attempt": 1,
+              "payload_hash": "c2bffd60aadd7e35",
+              "outcome": "ok",
+              "mono_start": 9988426113,
+              "mono_end": 9988872659,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "9f2fde98-ffb5-429d-93d5-81964e037d7f",
+              "job_or_step_id": "job-5",
+              "kind": "job",
+              "worker": "worker-3",
+              "started_at": 1798001212920.665,
+              "finished_at": 1798001213368.71,
+              "attempt": 1,
+              "payload_hash": "c2bffd60aadd7e35",
+              "outcome": "ok",
+              "mono_start": 9988426466,
+              "mono_end": 9988874448,
+              "data": null
+            }
+          ]
+        },
+        {
+          "category": "duplicate",
+          "ids": [
+            "job-7"
+          ],
+          "summary": "job-7 completed 2 times, on worker-1, worker-3",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-7",
+              "node": "control",
+              "wall": 1798001212991,
+              "mono": 9988497446,
+              "data": {
+                "spec": {
+                  "id": "job-7",
+                  "durationMs": 394,
+                  "maxAttempts": 1,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-7",
+              "node": "control",
+              "wall": 1798001212993,
+              "mono": 9988499187,
+              "data": {}
+            },
+            {
+              "type": "effect",
+              "effect_id": "acc00524-649a-4c40-ad8b-6d5233d69a2d",
+              "job_or_step_id": "job-7",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001213005.089,
+              "finished_at": 1798001213400.141,
+              "attempt": 1,
+              "payload_hash": "af94b7108f78c071",
+              "outcome": "ok",
+              "mono_start": 9988510916,
+              "mono_end": 9988905882,
+              "data": null
+            },
+            {
+              "type": "effect",
+              "effect_id": "6f4a8331-aa77-46b7-bfa3-d31c38383ee6",
+              "job_or_step_id": "job-7",
+              "kind": "job",
+              "worker": "worker-3",
+              "started_at": 1798001213005.5898,
+              "finished_at": 1798001213400.926,
+              "attempt": 1,
+              "payload_hash": "af94b7108f78c071",
+              "outcome": "ok",
+              "mono_start": 9988511358,
+              "mono_end": 9988906668,
+              "data": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "property": "no_lost_work",
+      "checked": 600,
+      "stats": {
+        "outcomes": {
+          "completed": 600
+        }
+      }
+    },
+    {
+      "property": "at_most_n_runs",
+      "checked": 600,
+      "stats": {
+        "completionsPerJob": {
+          "1": 355,
+          "2": 149,
+          "3": 71,
+          "4": 19,
+          "5": 6
+        },
+        "executionsPerJob": {
+          "1": 355,
+          "2": 149,
+          "3": 71,
+          "4": 19,
+          "5": 6
+        }
+      }
+    },
+    {
+      "property": "concurrency_limit",
+      "checked": 0,
+      "stats": {}
+    },
+    {
+      "property": "retry_bound",
+      "checked": 600,
+      "stats": {
+        "failedAttemptsPerJob": {
+          "0": 600
+        },
+        "failedWithAttemptsLeft": 0
+      }
+    },
+    {
+      "property": "no_early_start",
+      "checked": 0,
+      "stats": {
+        "latenessMs": {}
+      }
+    },
+    {
+      "property": "dedup_key_suppresses",
+      "checked": 0,
+      "stats": {
+        "ranAgainOutsideWindow": 0
+      }
+    },
+    {
+      "property": "workflow_completes",
+      "checked": 0,
+      "stats": {
+        "outcomes": {}
+      }
+    },
+    {
+      "property": "step_not_rerun",
+      "checked": 0,
+      "stats": {}
+    },
+    {
+      "property": "activity_runs",
+      "checked": 0,
+      "stats": {
+        "completionsPerStep": {},
+        "executionsPerStep": {}
+      }
+    },
+    {
+      "property": "workflow_dedup",
+      "checked": 0,
+      "stats": {}
+    },
+    {
+      "property": "llm_calls_once",
+      "checked": 0,
+      "stats": {
+        "callsPerAction": {},
+        "crashes": 0,
+        "repeatedCalls": 0,
+        "totalMicroUsd": 0,
+        "wastedMicroUsd": 0
+      }
+    },
+    {
+      "property": "charged_once",
+      "checked": 0,
+      "stats": {
+        "chargesPerRun": {},
+        "crashes": 0,
+        "extraCharges": 0,
+        "totalCents": 0,
+        "extraCents": 0
+      }
+    }
+  ],
+  "warnings": []
+}

@@ -3,3 +3,8 @@ findings:
     class: planted bug
     note: >-
       Workers pick a job without locking it, so two of them can run the same one.
+  no_lost_work/unfinished:
+    class: planted bug
+    note: >-
+      The queue has no way to take back the job of a crashed worker, so that job stays marked as
+      running for good. This follows from the same missing lock.

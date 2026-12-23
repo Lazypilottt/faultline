@@ -1,0 +1,135 @@
+{
+  "runId": "echo-261223044902-3o5m",
+  "system": "echo",
+  "startedAt": "2026-12-23T04:49:02.925Z",
+  "finishedAt": "2026-12-23T04:51:19.109Z",
+  "options": {
+    "system": "echo",
+    "faults": "partition@20s-45s",
+    "seed": 42,
+    "durationMs": 120000,
+    "intensity": 4,
+    "drainTimeoutMs": 300000
+  },
+  "explicitSchedule": false,
+  "workload": {
+    "kind": "jobs",
+    "seed": 42,
+    "ratePerSec": 10,
+    "durationMs": 120000,
+    "options": [
+      "delay",
+      "priority",
+      "retries",
+      "dedup"
+    ]
+  },
+  "nodes": [
+    {
+      "name": "control",
+      "role": "control"
+    },
+    {
+      "name": "db",
+      "role": "db"
+    },
+    {
+      "name": "witness",
+      "role": "witness"
+    },
+    {
+      "name": "worker-1",
+      "role": "worker"
+    },
+    {
+      "name": "worker-2",
+      "role": "worker"
+    },
+    {
+      "name": "worker-3",
+      "role": "worker"
+    }
+  ],
+  "capabilities": {
+    "protocolVersion": 1,
+    "system": "echo",
+    "version": "1",
+    "workloads": [
+      "jobs",
+      "workflows"
+    ],
+    "options": [
+      "delay",
+      "priority",
+      "retries",
+      "dedup",
+      "concurrencyLimit"
+    ],
+    "config": {
+      "concurrencyPerWorker": 4
+    }
+  },
+  "images": {
+    "worker-3": {
+      "image": "faultline/echo:b2756b5bd73d",
+      "id": "sha256:b6706baefa9620d042c5db820dc29a0ccc24025b1b8c54427e474339cd3c55b7",
+      "digests": [
+        "faultline/echo@sha256:b6706baefa9620d042c5db820dc29a0ccc24025b1b8c54427e474339cd3c55b7"
+      ]
+    },
+    "worker-1": {
+      "image": "faultline/echo:b2756b5bd73d",
+      "id": "sha256:b6706baefa9620d042c5db820dc29a0ccc24025b1b8c54427e474339cd3c55b7",
+      "digests": [
+        "faultline/echo@sha256:b6706baefa9620d042c5db820dc29a0ccc24025b1b8c54427e474339cd3c55b7"
+      ]
+    },
+    "worker-2": {
+      "image": "faultline/echo:b2756b5bd73d",
+      "id": "sha256:b6706baefa9620d042c5db820dc29a0ccc24025b1b8c54427e474339cd3c55b7",
+      "digests": [
+        "faultline/echo@sha256:b6706baefa9620d042c5db820dc29a0ccc24025b1b8c54427e474339cd3c55b7"
+      ]
+    },
+    "control": {
+      "image": "faultline/echo:b2756b5bd73d",
+      "id": "sha256:b6706baefa9620d042c5db820dc29a0ccc24025b1b8c54427e474339cd3c55b7",
+      "digests": [
+        "faultline/echo@sha256:b6706baefa9620d042c5db820dc29a0ccc24025b1b8c54427e474339cd3c55b7"
+      ]
+    },
+    "db": {
+      "image": "postgres:16-alpine",
+      "id": "sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93",
+      "digests": [
+        "postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93"
+      ]
+    },
+    "witness": {
+      "image": "postgres:16-alpine",
+      "id": "sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93",
+      "digests": [
+        "postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93"
+      ]
+    }
+  },
+  "host": {
+    "kernel": "6.18.44-fc-v5705",
+    "arch": "x64",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "memoryMb": 16087,
+    "docker": "29.10.1"
+  },
+  "faultline": {
+    "commit": "a9a5d299ca2699ac5df080c18ddf7a424b141b26",
+    "dirty": false
+  },
+  "drained": true,
+  "pressure": {
+    "cpu": 38,
+    "io": 1,
+    "memory": 0
+  },
+  "problems": []
+}

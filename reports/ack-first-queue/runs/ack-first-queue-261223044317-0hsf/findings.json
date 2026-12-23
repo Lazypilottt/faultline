@@ -1,0 +1,460 @@
+{
+  "system": "ack-first-queue",
+  "version": "1",
+  "findings": [
+    {
+      "property": "no_lost_work",
+      "category": "lost",
+      "kind": "violation",
+      "severity": "high",
+      "claim": {
+        "id": "never-lost",
+        "quote": "every job runs exactly once",
+        "url": "controls/README.md"
+      },
+      "count": 36,
+      "ids": [
+        "job-127",
+        "job-128",
+        "job-131",
+        "job-168",
+        "job-171",
+        "job-172",
+        "job-173",
+        "job-174",
+        "job-175",
+        "job-180",
+        "job-184",
+        "job-185",
+        "job-186",
+        "job-187",
+        "job-188",
+        "job-189",
+        "job-203",
+        "job-204",
+        "job-206",
+        "job-207",
+        "job-209",
+        "job-210",
+        "job-211",
+        "job-212",
+        "job-229",
+        "job-232",
+        "job-234",
+        "job-235",
+        "job-236",
+        "job-237",
+        "job-238",
+        "job-239",
+        "job-510",
+        "job-511",
+        "job-513",
+        "job-519"
+      ],
+      "examples": [
+        {
+          "category": "lost",
+          "ids": [
+            "job-127"
+          ],
+          "summary": "job-127 was acknowledged but never completed (1 execution started); the system reports it as completed",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-127",
+              "node": "control",
+              "wall": 1798001009824,
+              "mono": 9785330528,
+              "data": {
+                "spec": {
+                  "id": "job-127",
+                  "durationMs": 682,
+                  "maxAttempts": 1,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-127",
+              "node": "control",
+              "wall": 1798001009825,
+              "mono": 9785331490,
+              "data": {}
+            },
+            {
+              "type": "effect",
+              "effect_id": "3b86f0c2-b426-4f6d-aa91-b62198257366",
+              "job_or_step_id": "job-127",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001009826.126,
+              "finished_at": null,
+              "attempt": 1,
+              "payload_hash": "23863a699cae5819",
+              "outcome": null,
+              "mono_start": 9785332040,
+              "mono_end": null,
+              "data": null
+            },
+            {
+              "op": "final",
+              "phase": "ok",
+              "id": "job-127",
+              "node": "control",
+              "wall": 1798001036985,
+              "mono": 9812492096,
+              "data": {
+                "state": "completed"
+              }
+            }
+          ]
+        },
+        {
+          "category": "lost",
+          "ids": [
+            "job-128"
+          ],
+          "summary": "job-128 was acknowledged but never completed (1 execution started); the system reports it as completed",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-128",
+              "node": "control",
+              "wall": 1798001009874,
+              "mono": 9785380768,
+              "data": {
+                "spec": {
+                  "id": "job-128",
+                  "durationMs": 592,
+                  "maxAttempts": 1,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-128",
+              "node": "control",
+              "wall": 1798001009876,
+              "mono": 9785382263,
+              "data": {}
+            },
+            {
+              "type": "effect",
+              "effect_id": "42113f8a-9a9b-4897-89c4-8618e865337a",
+              "job_or_step_id": "job-128",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001009877.1292,
+              "finished_at": null,
+              "attempt": 1,
+              "payload_hash": "b582e08051625775",
+              "outcome": null,
+              "mono_start": 9785382956,
+              "mono_end": null,
+              "data": null
+            },
+            {
+              "op": "final",
+              "phase": "ok",
+              "id": "job-128",
+              "node": "control",
+              "wall": 1798001036985,
+              "mono": 9812492105,
+              "data": {
+                "state": "completed"
+              }
+            }
+          ]
+        },
+        {
+          "category": "lost",
+          "ids": [
+            "job-131"
+          ],
+          "summary": "job-131 was acknowledged but never completed (1 execution started); the system reports it as completed",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-131",
+              "node": "control",
+              "wall": 1798001010025,
+              "mono": 9785531503,
+              "data": {
+                "spec": {
+                  "id": "job-131",
+                  "durationMs": 434,
+                  "maxAttempts": 1,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-131",
+              "node": "control",
+              "wall": 1798001010026,
+              "mono": 9785532883,
+              "data": {}
+            },
+            {
+              "type": "effect",
+              "effect_id": "aa9bd185-ca18-46f4-8a6b-6f0c6032f3f9",
+              "job_or_step_id": "job-131",
+              "kind": "job",
+              "worker": "worker-1",
+              "started_at": 1798001010033.77,
+              "finished_at": null,
+              "attempt": 1,
+              "payload_hash": "3d4c9166627cc110",
+              "outcome": null,
+              "mono_start": 9785539558,
+              "mono_end": null,
+              "data": null
+            },
+            {
+              "op": "final",
+              "phase": "ok",
+              "id": "job-131",
+              "node": "control",
+              "wall": 1798001036985,
+              "mono": 9812492127,
+              "data": {
+                "state": "completed"
+              }
+            }
+          ]
+        },
+        {
+          "category": "lost",
+          "ids": [
+            "job-168"
+          ],
+          "summary": "job-168 was acknowledged but never completed (1 execution started); the system reports it as completed",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-168",
+              "node": "control",
+              "wall": 1798001011874,
+              "mono": 9787380434,
+              "data": {
+                "spec": {
+                  "id": "job-168",
+                  "durationMs": 743,
+                  "maxAttempts": 1,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-168",
+              "node": "control",
+              "wall": 1798001011875,
+              "mono": 9787381512,
+              "data": {}
+            },
+            {
+              "type": "effect",
+              "effect_id": "9e9a8751-a9e1-43cf-815e-3d6a043a9a43",
+              "job_or_step_id": "job-168",
+              "kind": "job",
+              "worker": "worker-2",
+              "started_at": 1798001011904.813,
+              "finished_at": null,
+              "attempt": 1,
+              "payload_hash": "0bba806757f4c847",
+              "outcome": null,
+              "mono_start": 9787410590,
+              "mono_end": null,
+              "data": null
+            },
+            {
+              "op": "final",
+              "phase": "ok",
+              "id": "job-168",
+              "node": "control",
+              "wall": 1798001036986,
+              "mono": 9812492283,
+              "data": {
+                "state": "completed"
+              }
+            }
+          ]
+        },
+        {
+          "category": "lost",
+          "ids": [
+            "job-171"
+          ],
+          "summary": "job-171 was acknowledged but never completed (1 execution started); the system reports it as completed",
+          "evidence": [
+            {
+              "op": "enqueue",
+              "phase": "invoke",
+              "id": "job-171",
+              "node": "control",
+              "wall": 1798001012024,
+              "mono": 9787530443,
+              "data": {
+                "spec": {
+                  "id": "job-171",
+                  "durationMs": 673,
+                  "maxAttempts": 1,
+                  "failFirst": 0
+                }
+              }
+            },
+            {
+              "op": "enqueue",
+              "phase": "ok",
+              "id": "job-171",
+              "node": "control",
+              "wall": 1798001012025,
+              "mono": 9787531930,
+              "data": {}
+            },
+            {
+              "type": "effect",
+              "effect_id": "6478e8f9-88b6-4967-a0fb-fb97b66b575d",
+              "job_or_step_id": "job-171",
+              "kind": "job",
+              "worker": "worker-2",
+              "started_at": 1798001012030.224,
+              "finished_at": null,
+              "attempt": 1,
+              "payload_hash": "ae2eb4edb26543c5",
+              "outcome": null,
+              "mono_start": 9787536077,
+              "mono_end": null,
+              "data": null
+            },
+            {
+              "op": "final",
+              "phase": "ok",
+              "id": "job-171",
+              "node": "control",
+              "wall": 1798001036986,
+              "mono": 9812492290,
+              "data": {
+                "state": "completed"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "property": "no_lost_work",
+      "checked": 600,
+      "stats": {
+        "outcomes": {
+          "completed": 564,
+          "lost": 36
+        }
+      }
+    },
+    {
+      "property": "at_most_n_runs",
+      "checked": 600,
+      "stats": {
+        "completionsPerJob": {
+          "0": 36,
+          "1": 564
+        },
+        "executionsPerJob": {
+          "1": 600
+        }
+      }
+    },
+    {
+      "property": "concurrency_limit",
+      "checked": 0,
+      "stats": {}
+    },
+    {
+      "property": "retry_bound",
+      "checked": 600,
+      "stats": {
+        "failedAttemptsPerJob": {
+          "0": 600
+        },
+        "failedWithAttemptsLeft": 0
+      }
+    },
+    {
+      "property": "no_early_start",
+      "checked": 0,
+      "stats": {
+        "latenessMs": {}
+      }
+    },
+    {
+      "property": "dedup_key_suppresses",
+      "checked": 0,
+      "stats": {
+        "ranAgainOutsideWindow": 0
+      }
+    },
+    {
+      "property": "workflow_completes",
+      "checked": 0,
+      "stats": {
+        "outcomes": {}
+      }
+    },
+    {
+      "property": "step_not_rerun",
+      "checked": 0,
+      "stats": {}
+    },
+    {
+      "property": "activity_runs",
+      "checked": 0,
+      "stats": {
+        "completionsPerStep": {},
+        "executionsPerStep": {}
+      }
+    },
+    {
+      "property": "workflow_dedup",
+      "checked": 0,
+      "stats": {}
+    },
+    {
+      "property": "llm_calls_once",
+      "checked": 0,
+      "stats": {
+        "callsPerAction": {},
+        "crashes": 0,
+        "repeatedCalls": 0,
+        "totalMicroUsd": 0,
+        "wastedMicroUsd": 0
+      }
+    },
+    {
+      "property": "charged_once",
+      "checked": 0,
+      "stats": {
+        "chargesPerRun": {},
+        "crashes": 0,
+        "extraCharges": 0,
+        "totalCents": 0,
+        "extraCents": 0
+      }
+    }
+  ],
+  "warnings": []
+}

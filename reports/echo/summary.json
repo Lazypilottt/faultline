@@ -1,0 +1,87 @@
+{
+  "system": "echo",
+  "title": "Echo (reference queue)",
+  "version": "1",
+  "published": "2026-12-23",
+  "runs": 10,
+  "minutes": 20,
+  "results": [
+    {
+      "property": "no_lost_work",
+      "checked": 9377,
+      "state": "held",
+      "expected": 0
+    },
+    {
+      "property": "at_most_n_runs",
+      "checked": 9378,
+      "state": "measured",
+      "expected": 42
+    },
+    {
+      "property": "retry_bound",
+      "checked": 9378,
+      "state": "held",
+      "expected": 10
+    },
+    {
+      "property": "no_early_start",
+      "checked": 1981,
+      "state": "held",
+      "expected": 0
+    },
+    {
+      "property": "dedup_key_suppresses",
+      "checked": 927,
+      "state": "held",
+      "expected": 0
+    },
+    {
+      "property": "workflow_completes",
+      "checked": 240,
+      "state": "held",
+      "expected": 0
+    },
+    {
+      "property": "step_not_rerun",
+      "checked": 1200,
+      "state": "measured",
+      "expected": 16
+    },
+    {
+      "property": "activity_runs",
+      "checked": 1200,
+      "state": "measured",
+      "expected": 15
+    },
+    {
+      "property": "workflow_dedup",
+      "checked": 23,
+      "state": "measured",
+      "expected": 0
+    }
+  ],
+  "histories": [
+    {
+      "id": "echo-261223044902-3o5m",
+      "seed": 42,
+      "workload": "jobs",
+      "faults": "partition",
+      "findings": [
+        "at_most_n_runs/duplicate",
+        "retry_bound/too-many-attempts"
+      ]
+    },
+    {
+      "id": "echo-261223045819-lhjr",
+      "seed": 42,
+      "workload": "workflows",
+      "faults": "kill + partition",
+      "findings": [
+        "step_not_rerun/late-start",
+        "step_not_rerun/rerun",
+        "activity_runs/duplicate"
+      ]
+    }
+  ]
+}
