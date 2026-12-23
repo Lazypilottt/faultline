@@ -34,7 +34,10 @@ export const stopRequest = z.object({
 export type StopRequest = z.infer<typeof stopRequest>;
 
 export const stopResponse = z.object({
-  /** Requests still being sent plus work the system has not finished. */
+  /**
+   * Requests still being sent plus work the system has not finished. While draining
+   * this may be a lower bound, but it is 0 only when nothing is left.
+   */
   outstanding: z.number().int().nonnegative(),
 });
 export type StopResponse = z.infer<typeof stopResponse>;

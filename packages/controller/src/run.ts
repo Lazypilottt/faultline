@@ -30,7 +30,8 @@ export interface RunOptions {
   faults: string;
   seed: number;
   durationMs: number;
-  ratePerSec: number;
+  /** Defaults to 10 jobs or 2 workflows, which have 5 steps each. */
+  ratePerSec?: number;
   /** Faults per minute. */
   intensity: number;
   /** Job options to mix in. Defaults to all the adapter supports, except the concurrency limit. */
@@ -168,7 +169,7 @@ export async function run(
     const workload: WorkloadParams = {
       kind,
       seed: options.seed,
-      ratePerSec: options.ratePerSec,
+      ratePerSec: options.ratePerSec ?? (kind === 'jobs' ? 10 : 2),
       durationMs: options.durationMs,
       options: supported,
       ...(options.jobDurationMs === undefined ? {} : { jobDurationMs: options.jobDurationMs }),

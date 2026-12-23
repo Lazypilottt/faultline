@@ -96,17 +96,18 @@ export function serveControl(adapter: ControlAdapter): void {
 
   /** Completed and failed are final, so each item is asked about only until it gets there. */
   const settled = new Map<string, FinalState>();
-  const states = async () => {
+  const states = async (batch: number, enough: (found: Map<string, FinalState>) => boolean) => {
     const open = [...sent.values()].filter((item) => !settled.has(item.id));
     const found = new Map<string, FinalState>(settled);
-    for (let i = 0; i < open.length; i += 1000) {
-      for (const [id, state] of await adapter.finalStates(open.slice(i, i + 1000))) {
+    for (let i = 0; i < open.length && !enough(found); i += batch) {
+      for (const [id, state] of await adapter.finalStates(open.slice(i, i + batch))) {
         found.set(id, state);
         if (state === 'completed' || state === 'failed') settled.set(id, state);
       }
     }
     return found;
   };
+  const isPending = (state: FinalState) => state === 'pending';
 
   const handlers: Record<ControlOperation, (body: unknown) => Promise<unknown>> = {
     capabilities: () =>
@@ -138,11 +139,15 @@ export function serveControl(adapter: ControlAdapter): void {
     stop_workload: async (body) => {
       const { final } = stopRequest.parse(body);
       stopping = true;
-      const found = await states();
+      // While draining, the first few unfinished items are answer enough. Asking about all
+      // of them every second would slow down the very system that is trying to finish.
+      const found = final
+        ? await states(1000, () => false)
+        : await states(50, (some) => [...some.values()].some(isPending));
       let outstanding = inFlight;
       for (const id of sent.keys()) {
         const state = found.get(id) ?? 'unknown';
-        if (state === 'pending') outstanding++;
+        if (isPending(state)) outstanding++;
         if (final) record({ op: 'final', phase: 'ok', id, data: { state } });
       }
       return { outstanding };
