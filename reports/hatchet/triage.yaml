@@ -1,0 +1,43 @@
+# What a person concluded about each finding. Read by `faultline report`.
+findings:
+  activity_runs/duplicate:
+    class: documented behaviour
+    note: >-
+      The task finished, but its result never reached the engine, so the engine ran it again.
+      Hatchet promises at-least-once execution.
+  step_not_rerun/late-start:
+    class: documented behaviour
+    note: >-
+      A worker that had been paused or cut off still ran a task that had been given to another one
+      in the meantime.
+  workflow_completes/unfinished:
+    class: documented behaviour
+    note: >-
+      Hatchet had given these workflows to workers that were cut off at that moment, for 25 to 33
+      seconds. That is about as long as Hatchet waits before it gives up on a worker. 46 of the 47
+      never show up in the log of a worker. Hatchet waited for their execution timeout, which the
+      adapter sets to one hour. In a second run that waited longer, all 240 workflows had finished
+      once the hour was over.
+  llm_calls_once/paid-again:
+    class: documented behaviour
+    note: >-
+      The worker died after the model had answered and before the engine had stored the answer. The
+      call was made again and paid for again. Steps of their own make this rarer, but cannot
+      prevent it, because LLM APIs do not usually offer idempotency keys.
+  charged_once/charged-again:
+    class: documented behaviour
+    note: >-
+      Only seen in the naive style, where the whole agent is one step and the charge carries no
+      key. The step ran again after a crash and charged the customer again. In the recommended
+      style, under the same faults, nobody was charged twice.
+recommendations:
+  - >-
+    Make tasks idempotent. Any task can run more than once.
+  - >-
+    Do not make execution timeouts longer than you can wait. If the network fails for about 30
+    seconds or less, a task that was on its way to a worker may only be tried again after its timeout. For a
+    durable task that is meant to run for days, this can mean days.
+  - >-
+    Give every action of an agent its own step, and send every payment with an idempotency key.
+    Both are needed: with steps alone, the payments API was still asked twice for some orders,
+    and only the key kept it from charging twice.
