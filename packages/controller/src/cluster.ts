@@ -5,8 +5,8 @@ import { pipeline } from 'node:stream/promises';
 import type { FaultType, WorkloadKind } from '@faultline/protocol';
 import type Docker from 'dockerode';
 import type { Adapter } from './adapters.ts';
-import { byRun, demux, roleLabel, runLabel, serviceLabel, sweep } from './docker.ts';
-import { frontServices, overlaysFor, proxyService } from './overlays.ts';
+import { byRun, demux, imageCommand, roleLabel, runLabel, serviceLabel, sweep } from './docker.ts';
+import { frontServices, overlaysFor, proxyService, supervisorOverlay } from './overlays.ts';
 import { errorText, repoRoot, sh } from './util.ts';
 
 export const roles = ['worker', 'server', 'db', 'control', 'witness', 'helper'] as const;
@@ -22,6 +22,7 @@ export interface Node {
 interface ComposeService {
   image?: string;
   command?: string[] | null;
+  entrypoint?: string[] | null;
   labels?: Record<string, string>;
   networks?: Record<string, unknown>;
   network_mode?: string;
@@ -163,10 +164,15 @@ export class Cluster {
     const { workload = 'jobs', faultTypes = new Set(), runDir } = this.#o;
     const overlays = overlaysFor(workload, faultTypes, config, this.runId, runDir);
     const fronts = new Set(frontServices(config).map((f) => f.name));
-    if (overlays.length > 0) {
-      this.#files = [...this.#files, ...overlays];
+    const add = async (files: readonly string[]) => {
+      if (files.length === 0) return;
+      this.#files = [...this.#files, ...files];
       config = await read();
-    }
+    };
+    await add(overlays);
+    await add(
+      await supervisorOverlay(faultTypes, config, runDir, (image) => imageCommand(this.docker, image)),
+    );
     const hasProxy = proxyService in config.services;
     const problems = clusterProblems(config, this.runId, this.#o.runDir);
     if (problems.length > 0) throw new Error(`unsafe cluster definition:\n  ${problems.join('\n  ')}`);

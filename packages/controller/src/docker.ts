@@ -67,6 +67,20 @@ export async function exec(container: Docker.Container, cmd: string[]): Promise<
   return { code: ExitCode ?? -1, output: Buffer.concat(chunks).toString() };
 }
 
+/** What an image runs by default. Pulls the image if it is not here yet. */
+export async function imageCommand(
+  docker: Docker,
+  image: string,
+): Promise<{ entrypoint: string[]; command: string[] }> {
+  const inspect = () => docker.getImage(image).inspect();
+  const { Config } = await inspect().catch(async () => {
+    await sh('docker', ['pull', '-q', image], { timeoutMs: 600_000 });
+    return inspect();
+  });
+  const list = (value: string | string[] | null | undefined) => (value ? [value].flat() : []);
+  return { entrypoint: list(Config.Entrypoint), command: list(Config.Cmd) };
+}
+
 export const byRun = (runId: string) => ({ label: [`${runLabel}=${runId}`] });
 
 /** Remove everything carrying the label. With no run ID, everything from any run. */

@@ -1,7 +1,15 @@
 import { faultableRoles, type FaultableRole, type FaultEvent } from '@faultline/protocol';
 import type Docker from 'dockerode';
 import type { Cluster } from '../cluster.ts';
-import { clockFile, diskService, fillFile, proxyService } from '../overlays.ts';
+import {
+  clockFile,
+  diskService,
+  downFile,
+  fillFile,
+  isSupervised,
+  pidFile,
+  proxyService,
+} from '../overlays.ts';
 import { byRun, exec, roleLabel, runLabel, serviceLabel } from '../docker.ts';
 import { until } from '../util.ts';
 
@@ -33,8 +41,29 @@ async function mustExec(container: Docker.Container, script: string): Promise<vo
 
 const isRunning = async (container: Docker.Container) => (await container.inspect()).State.Running;
 
+/** Under the supervisor, a process can be down while its container is still there. */
+const supervised = async (container: Docker.Container) =>
+  isSupervised((await container.inspect()).Config.Entrypoint as string[] | null);
+
+const keepDown = (container: Docker.Container) => mustExec(container, `touch ${downFile}`);
+
+const processEnded = (container: Docker.Container, timeoutMs: number) =>
+  until(
+    'the process to end',
+    timeoutMs,
+    async () => (await exec(container, ['sh', '-c', `kill -0 $(cat ${pidFile})`])).code !== 0,
+    undefined,
+    50,
+  );
+
 /** Kill every process in the container except its init, which then exits by itself. */
 async function kill(container: Docker.Container): Promise<void> {
+  if (await supervised(container)) {
+    await keepDown(container);
+    await exec(container, ['sh', '-c', 'kill -KILL -1']);
+    await processEnded(container, 5000);
+    return;
+  }
   await exec(container, ['sh', '-c', 'kill -KILL -1']).catch(() => undefined);
   await until('the container to die', 2000, async () => !(await isRunning(container)), undefined, 50).catch(
     () => container.kill({ signal: 'SIGKILL' }),
@@ -42,8 +71,36 @@ async function kill(container: Docker.Container): Promise<void> {
   await until('the container to die', 5000, async () => !(await isRunning(container)), undefined, 50);
 }
 
+/** Shut down cleanly, the way `docker stop` asks for it. */
+async function stop(container: Docker.Container): Promise<void> {
+  if (!(await supervised(container))) {
+    await container.stop({ t: 10 });
+    return;
+  }
+  // The type definitions do not know this field.
+  const { StopSignal } = (await container.inspect()).Config as { StopSignal?: string };
+  const signal = (StopSignal ?? 'TERM').replace(/^SIG/, '');
+  await keepDown(container);
+  await mustExec(container, `kill -${signal} $(cat ${pidFile})`);
+  await processEnded(container, 10_000).catch(() => kill(container));
+}
+
+/** Docker's own verdict lags behind. Under the supervisor it even stays "healthy" while the process is down. */
+async function passesHealthcheck(container: Docker.Container): Promise<boolean> {
+  const { State, Config } = await container.inspect();
+  const [kind, ...test] = Config.Healthcheck?.Test ?? [];
+  if (!State.Running) return false;
+  if (kind !== 'CMD' && kind !== 'CMD-SHELL') return true;
+  return (await exec(container, kind === 'CMD' ? test : ['sh', '-c', test[0]!])).code === 0;
+}
+
 async function startAndWait(container: Docker.Container): Promise<void> {
   if (!(await isRunning(container))) await container.start();
+  if (await supervised(container)) {
+    await mustExec(container, `rm -f ${downFile}`);
+    await until('the process to be healthy', 90_000, () => passesHealthcheck(container));
+    return;
+  }
   await until('the container to be healthy', 90_000, async () => {
     const { State } = await container.inspect();
     return State.Running && (!State.Health || State.Health.Status === 'healthy');
@@ -114,7 +171,8 @@ async function toxiproxy(cluster: Cluster, path: string, body?: object): Promise
   const response = await fetch(`http://127.0.0.1:${port}${path}`, {
     method: body ? 'POST' : 'DELETE',
     ...(body && { body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(5000),
+    // Changing an upstream waits for the old connections to close.
+    signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`the proxy answered ${response.status}: ${await response.text()}`);
 }
@@ -215,7 +273,7 @@ export async function apply(cluster: Cluster, event: FaultEvent): Promise<void> 
     }
     case 'restart-db':
       // A clean shutdown. Use kill:db for a crash.
-      await each(cluster, event.targets, (c) => c.stop({ t: 10 }));
+      await each(cluster, event.targets, stop);
       return;
     case 'clock-skew':
       await each(cluster, event.targets, (c) => skewClock(c, event.params ?? {}));
@@ -227,6 +285,8 @@ export async function apply(cluster: Cluster, event: FaultEvent): Promise<void> 
       for (const name of event.targets) await toxiproxy(cluster, `/proxies/${name}`, { enabled: false });
       return;
     case 'disk-full':
+      // Most databases stop when they cannot write. They are started again once there is space.
+      await each(cluster, event.targets, async (c) => (await supervised(c)) && keepDown(c));
       await fillDisk(cluster);
       return;
     case 'failover':
@@ -258,7 +318,6 @@ export async function undo(cluster: Cluster, event: FaultEvent): Promise<void> {
       return;
     case 'disk-full':
       await freeDisk(cluster);
-      // Most databases stop when they cannot write.
       await each(cluster, event.targets, startAndWait);
       return;
     case 'failover':
@@ -278,7 +337,8 @@ export async function healAll(cluster: Cluster): Promise<void> {
   await each(cluster, names, async (container) => {
     const info = await container.inspect();
     if (info.State.Running) {
-      await resume(container);
+      // There may be nothing to resume while the process is down.
+      await exec(container, ['sh', '-c', 'kill -CONT -1']);
       if (info.Config.Env.some((e) => e.startsWith('FAKETIME_'))) await resetClock(container);
       const caps = (info.HostConfig.CapAdd ?? []) as string[];
       if (caps.some((c) => c.endsWith('NET_ADMIN'))) await reconnect(container);

@@ -18,7 +18,8 @@ test('the standby takes over with all committed rows, twice, and clients follow'
     expect((await c.query('worker-1', 'select count(*) from kept')).value).toBe(String(round));
     expect((await c.query('control', 'insert into kept values (0) returning x')).value).toBe(0);
     await c.query('control', 'delete from kept where x = 0');
-    expect((await (await c.cluster.container(standby)).inspect()).State.Running).toBe(false);
+    // The old primary is still down.
+    expect((await c.sql(standby, 'select 1')).code).not.toBe(0);
     await undo(c.cluster, event);
     expect([await isStandby(primary), await isStandby(standby)]).toEqual(['f', 't']);
   }

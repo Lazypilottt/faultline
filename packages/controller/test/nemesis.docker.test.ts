@@ -22,6 +22,7 @@ beforeAll(async () => {
     runDir,
     runId: `test-nemesis-${process.pid}`,
     image: await ensureImage(docker, adapter),
+    faultTypes: new Set(['kill', 'restart-db']),
   });
   await cluster.plan();
   await cluster.up();
@@ -42,10 +43,13 @@ const state = async (name: string) => (await (await cluster.container(name)).ins
 const run = async (name: string, script: string) => exec(await cluster.container(name), ['sh', '-c', script]);
 const processStates = async (name: string) =>
   (await run(name, 'ps -A -o stat=,comm= | grep MainThread || ps -A -o stat=,comm= | grep node')).output;
-const reaches = async (from: string, host: string, port: number) => {
-  const js = `const s=require('net').connect(${port},'${host}',()=>process.exit(0));s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),1500)`;
-  return (await exec(await cluster.container(from), ['node', '-e', js])).code === 0;
+/** "connected", or how the connection failed. */
+const dial = async (from: string, host: string, port: number) => {
+  const js = `const end=(m)=>{console.log(m);process.exit()};require('net').connect(${port},'${host}',()=>end('connected')).on('error',(e)=>end(e.code));setTimeout(()=>end('timeout'),1500)`;
+  return (await exec(await cluster.container(from), ['node', '-e', js])).output.trim();
 };
+const reaches = async (from: string, host: string, port: number) =>
+  (await dial(from, host, port)) === 'connected';
 
 describe('against a live cluster', () => {
   test('kill stops the container, and undo starts it again', async () => {
@@ -81,18 +85,28 @@ describe('against a live cluster', () => {
     expect(await probe()).toEqual([true, true, true, true]);
   });
 
-  test('restart-db takes the database down, and undo waits until it answers', async () => {
-    await apply(cluster, fault('restart-db', 'db'));
-    expect((await state('db')).Running).toBe(false);
-    await undo(cluster, fault('restart-db', 'db'));
-    expect(await reaches('worker-3', 'db', 5432)).toBe(true);
-  });
+  test.each(['restart-db', 'kill'] as const)(
+    '%s takes the database down but not its address, and undo waits until it answers',
+    async (type) => {
+      const pid = async () => (await run('db', 'cat /tmp/faultline-pid')).output;
+      const before = await pid();
+      await apply(cluster, fault(type, 'db'));
+      expect((await state('db')).Running).toBe(true);
+      // What clients see when a database restarts. Without its container, the name would be gone too.
+      expect(await dial('worker-3', 'db', 5432)).toBe('ECONNREFUSED');
+      await undo(cluster, fault(type, 'db'));
+      expect(await reaches('worker-3', 'db', 5432)).toBe(true);
+      expect(await pid()).not.toBe(before);
+      const log = (await run('db', 'pg_controldata /var/lib/postgresql/data')).output;
+      expect(log).toMatch(/Database cluster state:\s+in production/);
+    },
+  );
 
   test('healAll repairs any mix of leftover faults and can be repeated', async () => {
     await apply(cluster, fault('partition', 'worker-1'));
     await apply(cluster, fault('pause', 'worker-2'));
     await apply(cluster, fault('kill', 'worker-3'));
-    await apply(cluster, fault('pause', 'db'));
+    await apply(cluster, fault('restart-db', 'db'));
     await healAll(cluster);
     await healAll(cluster);
     for (const name of ['worker-1', 'worker-2', 'worker-3']) {

@@ -13,6 +13,10 @@ export const diskService = 'disk';
 export const standbyService = 'db-2';
 export const mocksService = 'mocks';
 export const clockFile = '/tmp/faultline-clock';
+const superviseScript = '/faultline/supervise.sh';
+/** While this exists, the supervisor leaves the process down. */
+export const downFile = '/tmp/faultline-down';
+export const pidFile = '/tmp/faultline-pid';
 export const fillFile = '/data/.faultline-fill';
 const diskSizeMb = 512;
 
@@ -172,6 +176,39 @@ function toYaml(overlay: Overlay, config: ComposeConfig): string {
     }
   }
   return String(doc);
+}
+
+/** Faults that take a server or database down and bring it back. */
+const takesDown: readonly FaultType[] = ['kill', 'restart-db', 'disk-full', 'failover'];
+
+export const isSupervised = (command: readonly string[] | null | undefined) =>
+  command?.[0] === superviseScript;
+
+/** Needs the final definition of the cluster, because it wraps whatever each container runs. */
+export async function supervisorOverlay(
+  types: ReadonlySet<FaultType>,
+  config: ComposeConfig,
+  runDir: string,
+  imageCommand: (image: string) => Promise<{ entrypoint: string[]; command: string[] }>,
+): Promise<string[]> {
+  const names = takesDown.some((t) => types.has(t)) ? byRole(config, 'db', 'server') : [];
+  if (names.length === 0) return [];
+  const services: Record<string, object> = {};
+  for (const name of names) {
+    const { image = '', entrypoint, command } = config.services[name]!;
+    const builtIn = await imageCommand(image);
+    // As in Docker, an entrypoint of its own makes the image's command void.
+    const full = [...(entrypoint ?? builtIn.entrypoint), ...(command ?? (entrypoint ? [] : builtIn.command))];
+    services[name] = {
+      init: false,
+      entrypoint: [superviseScript],
+      command: full.map((word) => word.replaceAll('$', '$$$$')),
+      volumes: [`./supervise.sh:${superviseScript}:ro`],
+    };
+  }
+  const file = join(runDir, 'compose-supervisor.yaml');
+  writeFileSync(file, toYaml({ services }, config));
+  return [file];
 }
 
 /** The outside world, for workers that run agents. */
