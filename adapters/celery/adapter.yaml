@@ -1,0 +1,5 @@
+system: celery
+title: Celery
+runtime: python
+workloads: [jobs]
+compose: compose.yaml

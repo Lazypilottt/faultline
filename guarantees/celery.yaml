@@ -1,0 +1,42 @@
+# Celery with RabbitMQ. Read from docs.celeryq.dev.
+system: celery
+versions: '^5.0.0'
+claims:
+  - id: redelivery
+    property: no_lost_work
+    quote: >-
+      A worker can reserve many messages in advance and even if the worker is killed -- by power
+      failure or some other reason -- the message will be redelivered to another worker.
+    url: https://docs.celeryq.dev/en/latest/userguide/tasks.html
+    source: https://github.com/celery/celery/blob/e24fb61da5c4f12feb76c4480422cbde993db64d/docs/userguide/tasks.rst
+    retrieved: 2026-12-23
+    conditions:
+      note: >-
+        The adapter acknowledges late, as the docs advise for idempotent tasks. By default, a task
+        that has started is not redelivered.
+  - id: eta
+    property: no_early_start
+    quote: >-
+      The task is guaranteed to be executed at some time after the specified date and time, but not
+      necessarily at that exact time.
+    url: https://docs.celeryq.dev/en/latest/userguide/calling.html
+    source: https://github.com/celery/celery/blob/e24fb61da5c4f12feb76c4480422cbde993db64d/docs/userguide/calling.rst
+    retrieved: 2026-12-23
+    conditions:
+      options: [delay]
+  - id: max-retries
+    property: retry_bound
+    quote: >-
+      The maximum number of attempted retries before giving up.
+    url: https://docs.celeryq.dev/en/latest/userguide/tasks.html
+    source: https://github.com/celery/celery/blob/e24fb61da5c4f12feb76c4480422cbde993db64d/docs/userguide/tasks.rst
+    retrieved: 2026-12-23
+    params: { count: attempts }
+allowances:
+  - property: at_most_n_runs
+    quote: >-
+      This is why tasks with late acknowledged enabled must be idempotent as they may be executed
+      more than once.
+    url: https://docs.celeryq.dev/en/latest/userguide/configuration.html
+    source: https://github.com/celery/celery/blob/e24fb61da5c4f12feb76c4480422cbde993db64d/docs/userguide/configuration.rst
+    retrieved: 2026-12-23

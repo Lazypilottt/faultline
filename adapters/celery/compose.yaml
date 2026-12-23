@@ -1,0 +1,45 @@
+# Paths here are relative to clusters/, the project directory of every run.
+services:
+  broker:
+    image: rabbitmq:4-management-alpine
+    hostname: broker
+    init: true
+    labels:
+      faultline.run: '${FAULTLINE_RUN_ID}'
+      faultline.role: db
+      faultline.port: '5672'
+      faultline.data: /var/lib/rabbitmq
+    networks: [system]
+    healthcheck:
+      # Not rabbitmq-diagnostics: run as root, it may create the cookie file before the server can.
+      test: ['CMD', 'nc', '-z', '127.0.0.1', '5672']
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  # Holds results only, so that final states can be read. Not a target of faults.
+  results:
+    extends: { file: templates.yaml, service: redis }
+    labels: { faultline.role: helper, faultline.port: '', faultline.data: '' }
+
+  control:
+    extends: { file: templates.yaml, service: control }
+    command: ['python3', 'control.py']
+    environment: &env
+      BROKER_URL: amqp://guest:guest@broker:5672//
+      RESULT_URL: redis://results:6379/0
+    depends_on: &ready
+      broker: { condition: service_healthy }
+      results: { condition: service_healthy }
+
+  worker-1: &worker
+    extends: { file: templates.yaml, service: worker }
+    command: ['celery', '-A', 'app', 'worker', '--loglevel', 'INFO']
+    environment: { <<: *env, FAULTLINE_NODE: worker-1 }
+    depends_on: *ready
+  worker-2:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-2 }
+  worker-3:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-3 }

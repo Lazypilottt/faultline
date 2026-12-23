@@ -18,3 +18,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - uses: astral-sh/setup-uv@v7
+      - run: uvx ruff check && uvx ruff format --check

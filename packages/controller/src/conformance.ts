@@ -48,11 +48,23 @@ export function conformanceProblems(result: Pick<RunResult, 'meta' | 'history' |
   const effects = result.ledger.filter((r): r is EffectRow => r.type === 'effect');
   const byItem = groupBy(effects, (e) => e.job_or_step_id);
 
-  // Several jobs may share a deduplication key. One of them has to run.
-  const keyRan = new Set<string>();
-  for (const spec of specs.values()) {
-    if ('dedupKey' in spec && spec.dedupKey && byItem.has(spec.id)) keyRan.add(spec.dedupKey);
+  // Several jobs may share a deduplication key, and one of them has to complete. Some
+  // systems let a later job replace an earlier one that has started already. What is
+  // left of the earlier one then says nothing about the adapter.
+  const completedKeys = new Set<string>();
+  for (const [id, spec] of specs) {
+    if ('dedupKey' in spec && spec.dedupKey && byItem.get(id)?.some((e) => e.outcome === 'ok'))
+      completedKeys.add(spec.dedupKey);
   }
+  const replaced = (id: string) => {
+    const spec = specs.get(id)!;
+    return (
+      'dedupKey' in spec &&
+      !!spec.dedupKey &&
+      completedKeys.has(spec.dedupKey) &&
+      !byItem.get(id)?.some((e) => e.outcome === 'ok')
+    );
+  };
 
   const missing: string[] = [];
   const notCompleted: string[] = [];
@@ -60,6 +72,7 @@ export function conformanceProblems(result: Pick<RunResult, 'meta' | 'history' |
   const early: string[] = [];
   for (const [id, invoke] of accepted) {
     const spec = specs.get(id)!;
+    if (replaced(id)) continue;
     const doomed = 'failFirst' in spec && spec.failFirst >= spec.maxAttempts;
     if (finals.get(id) !== (doomed ? 'failed' : 'completed'))
       notCompleted.push(`${id}=${finals.get(id) ?? 'not reported'}`);
@@ -71,7 +84,7 @@ export function conformanceProblems(result: Pick<RunResult, 'meta' | 'history' |
     }
     const runs = byItem.get(id) ?? [];
     if (runs.length === 0) {
-      if (!spec.dedupKey || !keyRan.has(spec.dedupKey)) missing.push(id);
+      missing.push(id);
       continue;
     }
     const seen = runs.map((r) => `${r.attempt}:${r.outcome}`).join(' ');
