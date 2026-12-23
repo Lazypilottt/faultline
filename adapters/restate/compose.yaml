@@ -3,7 +3,7 @@ services:
   # A single node that keeps its data on disk. The docs name this as a production
   # setup for "workloads which can tolerate short downtimes".
   restate:
-    image: restatedev/restate:latest
+    image: restatedev/restate:1.8.2
     init: true
     command: ['--node-name=restate-1']
     labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: server }
