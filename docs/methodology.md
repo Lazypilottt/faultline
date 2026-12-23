@@ -19,6 +19,7 @@ The nemesis works through a schedule that is generated from the seed and written
 - **Aim and length** are set per fault, for example `kill:db` or `pause@35s-45s`.
 - Faults on different nodes may overlap. Faults on the same node never do.
 - Every run ends with a full heal. The system then gets time to finish its work before anything is judged.
+- **A database or server that goes down keeps its container, its name and its address.** Only its process ends, so clients see refused connections, as they would from a machine that is still there. Stopping the container would also remove its name from Docker's DNS, and some clients treat an unknown name as a fatal mistake.
 - `kill:db` is a crash of the database process, not a power failure: data already handed to the operating system survives.
 
 - **Clock skew** affects wall clocks only. The monotonic clock stays true, as it does on a real machine whose time is corrected.
@@ -37,6 +38,9 @@ Workloads are generated from the seed. An adapter runs them through the system's
 
 - **jobs:** independent jobs at a fixed rate, with a mix of delays, priorities, deliberate failures with retries, deduplication keys and a concurrency limit. Only options the system supports natively are used.
 - **workflows:** workflows of several steps. Some are started twice with the same ID.
+- **agents:** workflows in which each run plays an AI agent. It asks an LLM for a plan, looks up an order, charges a customer and has the LLM write a confirmation. The LLM and the payments API are mocks that record every request with its price. No fault reaches them, because they stand for the outside world.
+
+Agent runs come in two styles. In the **naive** one the whole agent is a single step, and the charge has no idempotency key. In the **recommended** one every action is a step of its own and the charge carries a key, as the engine's documentation advises. The advice is quoted in the guarantee files. Both styles run under the same seed, and so under the same faults.
 
 Requests are sent on schedule whether or not earlier ones have been answered, so a slow system does not slow the load down.
 
@@ -71,6 +75,8 @@ Each property has one checker: a pure function over the history and the ledger.
 | `step_not_rerun`       | A step ran again although the workflow had moved past it, which means that its result had been stored                            |
 | `activity_runs`        | A step completed more than _n_ times                                                                                             |
 | `workflow_dedup`       | Starting a workflow twice with one ID led to two executions                                                                      |
+| `llm_calls_once`       | An agent run paid for the same LLM call more than once                                                                           |
+| `charged_once`         | An agent run charged its customer more than once                                                                                 |
 
 When the evidence leaves room for doubt, the checkers stay silent:
 
@@ -94,6 +100,10 @@ An anomaly is a **violation** only if it breaks a claim in `guarantees/<system>.
 
 A run also records how much the host's processor, memory and disk were under pressure. Timings from an overloaded host say more about the host than about the system, so such runs carry a warning.
 
+## CI mode
+
+`faultline ci` runs a team's own images and knows nothing about guarantees. It checks what the team expects of its own code: every accepted job ends as completed, and each named effect is made at least and at most so many times. See [CI mode](ci-mode.md).
+
 ## Triage categories
 
 Every anomaly is triaged into exactly one of these:
@@ -104,6 +114,29 @@ Every anomaly is triaged into exactly one of these:
 | Documented behaviour | The system's documentation allows it.                                |
 | Misconfiguration     | The setup differs from what the documentation recommends.            |
 | Suspected violation  | It contradicts a documented claim. Handled privately first.          |
+
+A violation that has not been triaged is treated as suspected, and kept out of every report.
+
+## Publication
+
+`faultline report` writes a draft that git ignores. A system appears on the public site only after its maintainers have had the draft, and someone has run `faultline publish` and committed the result. The site is built from what is committed and from nothing else.
+
+| On the site      | Meaning                                                                            |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| held             | At least one run was about a documented claim, and none broke it                   |
+| measured         | No claim covers it. The number says how often it did not hold                      |
+| under disclosure | A possible violation is being discussed with the maintainers. No details are given |
+| in review        | The report has not been published yet                                              |
+
+"Held" does not mean proven. It means that these runs did not find a counterexample.
+
+## Limits
+
+- All nodes share one host and one kernel. There is no power loss, no failing disk and no real network between data centres.
+- Partitions can only cut off workers, because database images have no iptables.
+- Clusters are small, and the load is light. Bugs that need many nodes or a lot of data will not show up.
+- One version and one configuration of each system is tested.
+- Checkers find only what they look for.
 
 ## Determinism limits
 
