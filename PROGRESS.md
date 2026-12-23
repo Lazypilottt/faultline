@@ -110,7 +110,7 @@
 
 - **Built:** `faultline ci`, a GitHub Action, [its documentation](docs/ci-mode.md), and two example apps.
 - **Results, seed 1:** both correct examples pass. The broken BullMQ app fails with 20 lost e-mails, the broken Temporal app with 11 double charges and 12 double shipments.
-- **Not checked:** the Action itself has not run on GitHub yet, because there is no remote. Its commands were run by hand. The CI workflow tries it on all four configs.
+- **On GitHub:** the first run found two bugs in the Action. It looked for pnpm before that was installed, and the upload of a failed run refused a path with a dot in it. Both are fixed. The CI workflow tries the Action on all four configs, and all of them end as they should.
 
 ## 17. The site and the timeline viewer
 
@@ -132,9 +132,9 @@
 In this order:
 
 1. **Decide about the suspected violations.** `private/disclosures/` has two folders, each with a report and a script that reproduces the problem. Git ignores them, so copy them somewhere safe. Read them, decide whether you agree, and contact the maintainers in private. Do not open public issues. Both reports also say what speaks against calling it a violation.
-2. **Create the GitHub repository and push**, with the tags. If it is public, look at this file and at `reports/*/triage.yaml` first: they sum up what the short runs showed about other people's systems, although only behaviour that the documentation allows. Check that CI passes, and that the Action in the CI workflow works. Neither has ever run on GitHub.
-3. **Put the repository's owner in place of `OWNER`** in `docs/ci-mode.md`, and turn on private vulnerability reporting, which `SECURITY.md` refers to.
-4. **Turn on GitHub Pages:** Settings, Pages, Source: "GitHub Actions". The site is then built on every push to `main`.
+2. **Push the tags** `v0.1.0`, `v0.2.0` and `v1.0.0`. The branch is on GitHub and CI passes, but the tags are not there yet, and `docs/ci-mode.md` refers to `v1.0.0`.
+3. **Turn on private vulnerability reporting**, which `SECURITY.md` refers to: Settings, Advanced Security.
+4. **Turn on GitHub Pages:** Settings, Pages, Source: "GitHub Actions". The site is then built on every push to `main` that changes it. Until then, the Site workflow fails in its last step.
 5. **Run the long runs** on a machine that does nothing else, three hours per system: `scripts/long-runs.sh 3 bullmq celery dbos graphile-worker hatchet inngest pg-boss restate temporal`. It writes the drafts anew. Until then they rest on two-minute runs, which is not enough to publish.
 6. **Send the drafts to the maintainers** and give them time, 90 days by default. Their answer goes into `response` in `reports/<system>/triage.yaml`.
 7. **Publish**, one system at a time, once you are happy: `pnpm faultline publish --system <name>`, then commit. Until then the site says "in review".
