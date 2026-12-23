@@ -1,7 +1,7 @@
 import { guarantees, type Finding, type Report } from '@faultline/checkers';
 import type { EffectRow, FaultEvent, HistoryEvent } from '@faultline/protocol';
 import { expect, test } from 'vitest';
-import { buildReport, isConfidential, timeline, triage, type ReportRun } from '../src/report.ts';
+import { buildReport, isConfidential, mixOf, timeline, triage, type ReportRun } from '../src/report.ts';
 import type { RunMeta } from '../src/run.ts';
 
 const at = (seconds: number) => 1e9 + seconds * 1e6;
@@ -160,6 +160,48 @@ test('a timeline mixes the evidence with the faults around it, and leaves out un
     '32.000 s  worker-2 starts job-7 attempt 1',
     '32.500 s  worker-2 completes job-7 attempt 1',
   ]);
+});
+
+test('a timeline leaves out workers that have no part in it, and shortens long series of faults', () => {
+  const run = makeRun('measurement');
+  const kills = Array.from({ length: 10 }, (_, i): [FaultEvent, HistoryEvent] => {
+    const id = `more-${i}`;
+    const targets = [i % 5 === 0 ? 'worker-3' : 'worker-2'];
+    return [
+      { id, type: 'kill', at: 0, durationMs: 1, targets },
+      event('fault', 'ok', id, 10 + i, { action: 'apply' }),
+    ];
+  });
+  const text = timeline(
+    { ...run, faults: kills.map(([f]) => f), history: [...history, ...kills.map(([, e]) => e)] },
+    run.report.findings[0]!.examples[0]!,
+  );
+  expect(text).not.toContain('worker-3');
+  expect(
+    text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.includes('fault')),
+  ).toEqual([
+    '11.000 s  [fault] kill on worker-2',
+    '12.000 s  [fault] kill on worker-2',
+    '13.000 s  [fault] 4 more lines about faults left out',
+    '18.000 s  [fault] kill on worker-2',
+    '19.000 s  [fault] kill on worker-2',
+  ]);
+});
+
+test('killing a server is not the same as killing a worker', () => {
+  const kill = (...targets: string[]): FaultEvent => ({
+    id: '',
+    type: 'kill',
+    at: 0,
+    durationMs: 1,
+    targets,
+  });
+  expect(mixOf([kill('worker-1'), kill('worker-2')])).toBe('kill');
+  expect(mixOf([kill('engine')])).toBe('kill (engine)');
+  expect(mixOf([])).toBe('none');
 });
 
 test('agent runs get a table with what was paid twice, for each style', () => {

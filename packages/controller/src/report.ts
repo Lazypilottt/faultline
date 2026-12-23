@@ -71,9 +71,17 @@ const minutes = (ms: number) => `${(ms / 60_000).toLocaleString('en', { maximumF
 const percent = (part: number, whole: number) =>
   whole === 0 ? '–' : `${((100 * part) / whole).toFixed(part === 0 ? 0 : 3)}%`;
 
-/** Fault types in a run, for example `kill + restart-db`. */
+const isWorker = (node: string) => node.startsWith('worker');
+
+/** What was done to a run, for example `kill + restart-db`, or `kill (engine)` if it was not a worker. */
 export const mixOf = (faults: readonly FaultEvent[]) =>
-  uniq(faults.map((f) => f.type))
+  uniq(
+    faults.map(({ type, targets }) =>
+      (type === 'kill' || type === 'pause') && !targets.some(isWorker)
+        ? `${type} (${targets.join(', ')})`
+        : type,
+    ),
+  )
     .sort()
     .join(' + ') || 'none';
 
@@ -100,10 +108,34 @@ const apiCall = (e: Extract<Evidence, { type: 'effect' }>) => {
 
 const isEffect = (e: Evidence): e is Extract<Evidence, { type: 'effect' }> => 'effect_id' in e;
 
-/** An anomaly told as a sequence of events, with the faults that were active around it. */
+interface Line {
+  mono: number;
+  text: string;
+  fault?: boolean;
+}
+
+/** Shorten long stretches in which nothing but faults happened. */
+function fold(lines: readonly Line[]): Line[] {
+  const folded: Line[] = [];
+  for (let i = 0; i < lines.length;) {
+    let end = i;
+    while (lines[end]?.fault) end++;
+    if (end - i > 6) {
+      const text = `[fault] ${end - i - 4} more lines about faults left out`;
+      folded.push(...lines.slice(i, i + 2), { mono: lines[i + 2]!.mono, text }, ...lines.slice(end - 2, end));
+      i = end;
+    } else folded.push(lines[i++]!);
+  }
+  return folded;
+}
+
+/**
+ * An anomaly told as a sequence of events, with the faults around it that hit
+ * a worker in the story, or a database or server.
+ */
 export function timeline(run: ReportRun, anomaly: Anomaly): string {
   const zero = run.history.find((e) => e.op === 'marker' && e.id === 'workload')?.mono ?? 0;
-  const lines: { mono: number; text: string }[] = [];
+  const lines: Line[] = [];
   for (const e of anomaly.evidence) {
     const api = isEffect(e) && apiCall(e);
     if (api) lines.push({ mono: e.mono_start, text: api });
@@ -129,17 +161,18 @@ export function timeline(run: ReportRun, anomaly: Anomaly): string {
   const from = Math.min(...times) - 2e6;
   const to = Math.max(...times);
   const events = run.history.filter((e) => e.op === 'fault' && e.phase === 'ok');
+  const involved = new Set(anomaly.evidence.map((e) => (isEffect(e) ? e.worker : e.node)));
   for (const { id, type, targets } of run.faults) {
+    if (targets.every((t) => isWorker(t) && !involved.has(t))) continue;
     const at = (action: string) => events.find((e) => e.id === id && e.data?.action === action)?.mono;
     const [start, end] = [at('apply'), at('undo')];
     if (start === undefined || start > to || (end ?? Infinity) < from) continue;
-    lines.push({ mono: start, text: `[fault] ${type} on ${targets.join(', ')}` });
+    lines.push({ mono: start, text: `[fault] ${type} on ${targets.join(', ')}`, fault: true });
     if (end !== undefined && end <= to) {
-      lines.push({ mono: end, text: `[fault] ${type} on ${targets.join(', ')} is over` });
+      lines.push({ mono: end, text: `[fault] ${type} on ${targets.join(', ')} is over`, fault: true });
     }
   }
-  return lines
-    .sort((a, b) => a.mono - b.mono)
+  return fold(lines.sort((a, b) => a.mono - b.mono))
     .map((l) => `${((l.mono - zero) / 1e6).toFixed(3).padStart(9)} s  ${l.text}`)
     .join('\n');
 }
