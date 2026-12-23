@@ -1,6 +1,6 @@
 [project]
 name = "faultline-celery"
-version = "0.2.0"
+version = "1.0.0"
 requires-python = ">=3.12"
 dependencies = ["celery[redis]==5.7.0", "psycopg[binary]==3.2.13"]
 
