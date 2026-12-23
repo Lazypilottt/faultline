@@ -1,0 +1,20 @@
+# What a person concluded about each finding. Read by `faultline report`.
+findings:
+  at_most_n_runs/duplicate:
+    class: documented behaviour
+    note: >-
+      The task finished, but its acknowledgement never reached the broker, so the broker gave the
+      message to another worker. That is what late acknowledgement means.
+  retry_bound/too-many-attempts:
+    class: documented behaviour
+    note: >-
+      The worker was cut off when the attempt failed, so Celery never heard of it. The broker gave
+      the message to another worker, which repeated the attempt under the same number.
+recommendations:
+  - >-
+    Set `task_acks_late` and `task_reject_on_worker_lost` if a task must survive the death of its
+    worker, and make such tasks idempotent. With the defaults, a task that has started is not
+    delivered again.
+  - >-
+    Turn on publisher confirms (`confirm_publish`). Otherwise a task can be lost on its way to
+    RabbitMQ without an error.

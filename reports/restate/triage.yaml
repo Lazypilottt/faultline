@@ -1,0 +1,27 @@
+# What a person concluded about each finding. Read by `faultline report`.
+findings:
+  activity_runs/duplicate:
+    class: documented behaviour
+    note: >-
+      The action ran, but its result had not reached Restate's log yet. For Restate the step had
+      not happened, and it ran again.
+  llm_calls_once/paid-again:
+    class: documented behaviour
+    note: >-
+      The worker died after the model had answered and before the engine had stored the answer. The
+      call was made again and paid for again. Steps of their own make this rarer, but cannot
+      prevent it, because LLM APIs do not usually offer idempotency keys.
+  charged_once/charged-again:
+    class: documented behaviour
+    note: >-
+      Only seen in the naive style, where the whole agent is one step and the charge carries no
+      key. The step ran again after a crash and charged the customer again. In the recommended
+      style, under the same faults, nobody was charged twice.
+recommendations:
+  - >-
+    Do not read "exactly once" as a promise about the action inside `ctx.run`. It holds for the
+    stored result. The action can run again until that result is in the log.
+  - >-
+    Give every action of an agent its own step, and send every payment with an idempotency key.
+    Both are needed: with steps alone, the payments API was still asked twice for some orders,
+    and only the key kept it from charging twice.

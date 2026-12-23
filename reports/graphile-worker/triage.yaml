@@ -1,0 +1,21 @@
+# What a person concluded about each finding. Read by `faultline report`.
+findings:
+  no_lost_work/unfinished:
+    class: documented behaviour
+    note: >-
+      The jobs of a worker that is gone stay locked for at least 4 hours. No run was that long, so
+      whether they run again was not tested.
+  dedup_key_suppresses/not-suppressed:
+    class: documented behaviour
+    note: >-
+      The first job with the key had already started. Its key then no longer covers it, and the
+      second job is queued as a new one.
+recommendations:
+  - >-
+    Expect the jobs of a crashed worker to wait for hours. If that is too long, unlock them with
+    `forceUnlockWorkers` once you know that the worker is gone.
+  - >-
+    Do not rely on a job key to keep two jobs from running at the same time. It replaces a job
+    that is waiting, not one that is running. Use a named queue for that.
+  - >-
+    Make tasks idempotent.

@@ -1,5 +1,10 @@
 # What a person concluded about each finding. Read by `faultline report`.
 findings:
+  at_most_n_runs/duplicate:
+    class: documented behaviour
+    note: >-
+      The job finished, but its completion never reached Redis. BullMQ took the job for stalled and
+      ran it again.
   retry_bound/too-many-attempts:
     class: documented behaviour
     note: >-
