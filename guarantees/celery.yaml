@@ -33,6 +33,15 @@ claims:
     retrieved: 2026-12-23
     params: { count: attempts }
 allowances:
+  - property: retry_bound
+    quote: >-
+      This is why tasks with late acknowledged enabled must be idempotent as they may be executed
+      more than once.
+    url: https://docs.celeryq.dev/en/latest/userguide/configuration.html
+    source: https://github.com/celery/celery/blob/e24fb61da5c4f12feb76c4480422cbde993db64d/docs/userguide/configuration.rst
+    retrieved: 2026-12-23
+    note: >-
+      A worker that is cut off cannot report a failed attempt, so another worker repeats it.
   - property: at_most_n_runs
     quote: >-
       This is why tasks with late acknowledged enabled must be idempotent as they may be executed

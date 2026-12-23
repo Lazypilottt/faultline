@@ -36,7 +36,8 @@ services:
 
   worker-1: &worker
     extends: { file: templates.yaml, service: worker }
-    command: ['celery', '-A', 'app', 'worker', '--loglevel', 'INFO']
+    # Started again whenever it exits, as with `Restart=always` in the documentation's service file.
+    command: ['sh', '-c', 'while :; do celery -A app worker --loglevel INFO; sleep 1; done']
     environment: { <<: *env, FAULTLINE_NODE: worker-1 }
     depends_on: *ready
   worker-2:
