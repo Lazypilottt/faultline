@@ -1,0 +1,37 @@
+# Inngest, self-hosted, with the TypeScript SDK. Read from inngest.com/docs.
+# The version range is that of the SDK.
+system: inngest
+versions: '^4.0.0'
+claims:
+  - id: survives-failures
+    property: workflow_completes
+    quote: >-
+      A durable function is application code that Inngest coordinates as a run which survives
+      failures and can wait indefinitely.
+    url: https://www.inngest.com/docs/durable-execution
+    source: https://github.com/inngest/website/blob/43f9e6fc2eb09bcab3672271a56c9f4dfdc703fe/pages/docs/durable-execution/index.mdx
+    retrieved: 2026-12-23
+  - id: resumes-after-completed-steps
+    property: step_not_rerun
+    quote: >-
+      When work resumes after a retry or wait, functions resume from the last completed step instead
+      of from the start
+    url: https://www.inngest.com/docs/durable-execution
+    source: https://github.com/inngest/website/blob/43f9e6fc2eb09bcab3672271a56c9f4dfdc703fe/pages/docs/durable-execution/index.mdx
+    retrieved: 2026-12-23
+  - id: event-id-idempotency
+    property: workflow_dedup
+    quote: >-
+      This `id` acts as an idempotency key over a 24 hour period and Inngest will check to see if
+      that event has already been received before triggering another function.
+    url: https://www.inngest.com/docs/durable-execution/guides-and-advanced/idempotency
+    source: https://github.com/inngest/website/blob/43f9e6fc2eb09bcab3672271a56c9f4dfdc703fe/pages/docs/durable-execution/guides-and-advanced/idempotency.mdx
+    retrieved: 2026-12-23
+allowances:
+  - property: activity_runs
+    quote: >-
+      A step does not make an external action exactly once. If a provider accepts a request but its
+      response is lost, the step can retry the action.
+    url: https://www.inngest.com/docs/durable-execution/primitives
+    source: https://github.com/inngest/website/blob/43f9e6fc2eb09bcab3672271a56c9f4dfdc703fe/pages/docs/durable-execution/primitives/index.mdx
+    retrieved: 2026-12-23

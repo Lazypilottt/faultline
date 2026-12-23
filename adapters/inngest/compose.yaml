@@ -1,0 +1,51 @@
+# Paths here are relative to clusters/, the project directory of every run.
+services:
+  db:
+    extends: { file: templates.yaml, service: postgres }
+
+  redis:
+    extends: { file: templates.yaml, service: redis }
+
+  # As in the docs' Docker Compose example: PostgreSQL for history, Redis for the queue and run state.
+  inngest:
+    image: inngest/inngest:latest
+    init: true
+    command: ['inngest', 'start']
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: server }
+    networks: [system]
+    environment:
+      INNGEST_EVENT_KEY: &event_key fa017e
+      INNGEST_SIGNING_KEY: &signing_key fa017e0000000000000000000000000000000000000000000000000000000000
+      INNGEST_POSTGRES_URI: postgres://postgres:postgres@db:5432/postgres
+      INNGEST_REDIS_URI: redis://redis:6379
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'inngest', 'alpha', 'doctor', 'healthcheck']
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  control:
+    extends: { file: templates.yaml, service: control }
+    environment: &env
+      INNGEST_DEV: '0'
+      INNGEST_BASE_URL: http://inngest:8288
+      INNGEST_CONNECT_GATEWAY_URL: ws://inngest:8289/v0/connect
+      INNGEST_EVENT_KEY: *event_key
+      INNGEST_SIGNING_KEY: *signing_key
+    depends_on:
+      inngest: { condition: service_healthy }
+
+  worker-1: &worker
+    extends: { file: templates.yaml, service: worker }
+    environment: { <<: *env, FAULTLINE_NODE: worker-1 }
+    depends_on:
+      inngest: { condition: service_healthy }
+  worker-2:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-2 }
+  worker-3:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-3 }

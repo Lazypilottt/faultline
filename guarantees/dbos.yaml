@@ -1,0 +1,34 @@
+# DBOS Transact for TypeScript. Read from docs.dbos.dev.
+system: dbos
+versions: '^5.0.0'
+claims:
+  - id: run-to-completion
+    property: workflow_completes
+    quote: >-
+      Workflows always run to completion. If a DBOS process is interrupted while executing a
+      workflow and restarts, it resumes the workflow from the last completed step.
+    url: https://docs.dbos.dev/typescript/tutorials/workflow-tutorial
+    source: https://github.com/dbos-inc/dbos-docs/blob/e06e636071bc5285b5d62d821090d0091961670f/docs/typescript/tutorials/workflow-tutorial.md
+    retrieved: 2026-12-23
+  - id: completed-steps-not-reexecuted
+    property: step_not_rerun
+    quote: >-
+      Steps are tried at least once but are never re-executed after they complete.
+    url: https://docs.dbos.dev/typescript/tutorials/workflow-tutorial
+    source: https://github.com/dbos-inc/dbos-docs/blob/e06e636071bc5285b5d62d821090d0091961670f/docs/typescript/tutorials/workflow-tutorial.md
+    retrieved: 2026-12-23
+  - id: workflow-id-idempotency
+    property: workflow_dedup
+    quote: >-
+      An assigned workflow ID acts as an idempotency key: if a workflow is called multiple times
+      with the same ID, it executes only once.
+    url: https://docs.dbos.dev/typescript/tutorials/workflow-tutorial
+    source: https://github.com/dbos-inc/dbos-docs/blob/e06e636071bc5285b5d62d821090d0091961670f/docs/typescript/tutorials/workflow-tutorial.md
+    retrieved: 2026-12-23
+allowances:
+  - property: activity_runs
+    quote: >-
+      steps get at-least-once guarantees and workflow outcomes are persisted exactly-once.
+    url: https://docs.dbos.dev/explanations/concurrent-executions
+    source: https://github.com/dbos-inc/dbos-docs/blob/e06e636071bc5285b5d62d821090d0091961670f/docs/explanations/concurrent-executions.md
+    retrieved: 2026-12-23

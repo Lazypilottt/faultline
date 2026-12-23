@@ -1,0 +1,12 @@
+{
+  "name": "@faultline/adapter-restate",
+  "version": "0.2.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@faultline/adapter-kit": "workspace:*",
+    "@faultline/protocol": "workspace:*",
+    "@restatedev/restate-sdk": "1.19.1"
+  }
+}

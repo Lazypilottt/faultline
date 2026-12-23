@@ -1,0 +1,4 @@
+system: graphile-worker
+title: Graphile Worker
+workloads: [jobs]
+compose: compose.yaml

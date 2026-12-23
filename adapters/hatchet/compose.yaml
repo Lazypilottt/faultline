@@ -1,0 +1,103 @@
+# Paths here are relative to clusters/, the project directory of every run.
+# The layout is that of the self-hosting guide, without the dashboard.
+x-labels: &helper { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: helper }
+x-server: &server
+  init: true
+  networks: [system]
+  volumes: ['hatchet-config:/hatchet/config']
+  environment: &server_env
+    DATABASE_URL: postgres://postgres:postgres@db:5432/postgres
+    SERVER_MSGQUEUE_RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    SERVER_AUTH_COOKIE_DOMAIN: localhost
+    SERVER_AUTH_COOKIE_INSECURE: 't'
+    SERVER_GRPC_BIND_ADDRESS: 0.0.0.0
+    SERVER_GRPC_INSECURE: 't'
+    SERVER_GRPC_BROADCAST_ADDRESS: engine:7070
+    SERVER_INTERNAL_CLIENT_INTERNAL_GRPC_BROADCAST_ADDRESS: engine:7070
+    SERVER_URL: http://api:8080
+
+services:
+  db:
+    extends: { file: templates.yaml, service: postgres }
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    hostname: rabbitmq
+    init: true
+    labels: *helper
+    networks: [system]
+    healthcheck:
+      # Not rabbitmq-diagnostics: run as root, it may create the cookie file before the server can.
+      test: ['CMD', 'nc', '-z', '127.0.0.1', '5672']
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  migration:
+    <<: *server
+    image: '${FAULTLINE_HATCHET_IMAGES:-ghcr.io/hatchet-dev/hatchet}/hatchet-migrate:v0.126.5'
+    command: ['/hatchet/hatchet-migrate']
+    labels: *helper
+    depends_on:
+      db: { condition: service_healthy }
+
+  # Creates the configuration, and a token that lives as long as this cluster.
+  setup:
+    <<: *server
+    image: '${FAULTLINE_HATCHET_IMAGES:-ghcr.io/hatchet-dev/hatchet}/hatchet-admin:v0.126.5'
+    command:
+      - sh
+      - -c
+      - >-
+        /hatchet/hatchet-admin quickstart --skip certs --generated-config-dir /hatchet/config --overwrite=false &&
+        /hatchet/hatchet-admin token create --config /hatchet/config
+        --tenant-id 707d0855-80ab-4e1f-a156-f1c4546cbf52 > /hatchet/config/token
+    labels: *helper
+    depends_on:
+      migration: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  engine:
+    <<: *server
+    image: '${FAULTLINE_HATCHET_IMAGES:-ghcr.io/hatchet-dev/hatchet}/hatchet-engine:v0.126.5'
+    command: ['/hatchet/hatchet-engine', '--config', '/hatchet/config']
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: server, faultline.port: '7070' }
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  # Only the control node talks to the API, to ask for final states.
+  api:
+    <<: *server
+    image: '${FAULTLINE_HATCHET_IMAGES:-ghcr.io/hatchet-dev/hatchet}/hatchet-api:v0.126.5'
+    command: ['/hatchet/hatchet-api', '--config', '/hatchet/config']
+    labels: *helper
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
+  control:
+    extends: { file: templates.yaml, service: control }
+    environment: &env
+      HATCHET_CLIENT_TLS_STRATEGY: none
+      HATCHET_CLIENT_HOST_PORT: engine:7070
+      HATCHET_CLIENT_API_URL: http://api:8080
+    volumes: &config ['hatchet-config:/config:ro']
+    depends_on: &ready
+      setup: { condition: service_completed_successfully }
+      engine: { condition: service_started }
+      api: { condition: service_started }
+
+  worker-1: &worker
+    extends: { file: templates.yaml, service: worker }
+    environment: { <<: *env, FAULTLINE_NODE: worker-1 }
+    volumes: *config
+    depends_on: *ready
+  worker-2:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-2 }
+  worker-3:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-3 }
+
+volumes:
+  hatchet-config:
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}' }

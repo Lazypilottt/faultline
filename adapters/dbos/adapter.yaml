@@ -1,0 +1,4 @@
+system: dbos
+title: DBOS
+workloads: [workflows]
+compose: compose.yaml

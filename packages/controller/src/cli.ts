@@ -220,6 +220,8 @@ program
           durationMs: flags.duration,
           intensity: 0,
           drainTimeoutMs: 60_000,
+          // Enough for every worker to find something to do, also where workers poll.
+          ...(workload === 'workflows' && { ratePerSec: 6 }),
         },
         signal,
         (message) => console.error(`[${workload}] ${message}`),

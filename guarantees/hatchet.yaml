@@ -1,0 +1,41 @@
+# Hatchet, self-hosted, with the TypeScript SDK. Read from docs.hatchet.run.
+# The version range is that of the SDK.
+system: hatchet
+versions: '^1.0.0'
+claims:
+  - id: not-silently-dropped
+    property: workflow_completes
+    quote: >-
+      Hatchet is at least once: tasks are not silently dropped, and failures retry according to your
+      configuration.
+    url: https://docs.hatchet.run/v1/architecture-and-guarantees
+    source: https://github.com/hatchet-dev/hatchet/blob/39167a2d20b22205072f11733706c973c12a0bf0/frontend/docs/content/docs/v1/architecture-and-guarantees.mdx
+    retrieved: 2026-12-23
+  - id: replay-from-checkpoint
+    property: step_not_rerun
+    quote: >-
+      This means that if you run a durable task to a midway point and the worker it's running on
+      crashes, you can replay the task from whatever checkpoint it last reached without re-running
+      any of the previous steps or duplicating any work.
+    url: https://docs.hatchet.run/v1/durable-execution
+    source: https://github.com/hatchet-dev/hatchet/blob/39167a2d20b22205072f11733706c973c12a0bf0/frontend/docs/content/docs/v1/durable-execution.mdx
+    retrieved: 2026-12-23
+  - id: idempotency-key
+    property: workflow_dedup
+    quote: >-
+      Only one run for a given key will occur in the time window from when the first trigger comes
+      in until the TTL expires.
+    url: https://docs.hatchet.run/v1/idempotency
+    source: https://github.com/hatchet-dev/hatchet/blob/39167a2d20b22205072f11733706c973c12a0bf0/frontend/docs/content/docs/v1/idempotency.mdx
+    retrieved: 2026-12-23
+    conditions:
+      note: >-
+        The adapter uses the workflow ID as the key, with a TTL of 24 hours.
+allowances:
+  - property: activity_runs
+    quote: >-
+      This also means a task can run more than once, so your task code should be idempotent (or
+      otherwise safe to retry).
+    url: https://docs.hatchet.run/v1/architecture-and-guarantees
+    source: https://github.com/hatchet-dev/hatchet/blob/39167a2d20b22205072f11733706c973c12a0bf0/frontend/docs/content/docs/v1/architecture-and-guarantees.mdx
+    retrieved: 2026-12-23

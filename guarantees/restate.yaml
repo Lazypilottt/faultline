@@ -1,0 +1,47 @@
+# Restate with the TypeScript SDK. Read from docs.restate.dev.
+# The version range is that of the server.
+system: restate
+versions: '^1.0.0'
+claims:
+  - id: processed-to-completion
+    property: workflow_completes
+    quote: >-
+      From this point, Restate guarantees that it will process the request to completion, even in
+      the face of failures.
+    url: https://docs.restate.dev/guides/request-lifecycle
+    source: https://github.com/restatedev/docs-restate/blob/4ccbac41ecfa5c31082736191ae0e74768893e62/docs/guides/request-lifecycle.mdx
+    retrieved: 2026-12-23
+  - id: committed-steps-not-reexecuted
+    property: step_not_rerun
+    quote: >-
+      From then on, the step will be recovered on retries and won’t be re-executed.
+    url: https://docs.restate.dev/references/architecture
+    source: https://github.com/restatedev/docs-restate/blob/4ccbac41ecfa5c31082736191ae0e74768893e62/docs/references/architecture.mdx
+    retrieved: 2026-12-23
+  - id: once-per-workflow-id
+    property: workflow_dedup
+    quote: >-
+      The `run` handler executes exactly once per workflow ID
+    url: https://docs.restate.dev/foundations/services
+    source: https://github.com/restatedev/docs-restate/blob/4ccbac41ecfa5c31082736191ae0e74768893e62/docs/foundations/services.mdx
+    retrieved: 2026-12-23
+allowances:
+  - property: activity_runs
+    quote: >-
+      The moment this append is replicated to quorum defines “the step happened.”
+    url: https://docs.restate.dev/references/architecture
+    source: https://github.com/restatedev/docs-restate/blob/4ccbac41ecfa5c31082736191ae0e74768893e62/docs/references/architecture.mdx
+    retrieved: 2026-12-23
+    note: >-
+      So an action that ran, but whose result was not stored yet, has not happened as far as Restate
+      is concerned, and runs again.
+ambiguities:
+  - topic: Can the action inside `ctx.run` run more than once?
+    quote: >-
+      Side effects are executed exactly once. On recovery, the result is replayed.
+    url: https://docs.restate.dev/ai/patterns/durable-agents
+    source: https://github.com/restatedev/docs-restate/blob/4ccbac41ecfa5c31082736191ae0e74768893e62/docs/ai/patterns/durable-agents.mdx
+    retrieved: 2026-12-23
+    note: >-
+      Taken literally, this rules out what the architecture page describes. The lenient reading is
+      used: a step may run again until its result is stored.

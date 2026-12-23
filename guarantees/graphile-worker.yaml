@@ -1,0 +1,60 @@
+# Graphile Worker. Read from worker.graphile.org.
+system: graphile-worker
+versions: '^0.18.0'
+claims:
+  - id: at-least-once
+    property: no_lost_work
+    quote: >-
+      Graphile Worker ensures that your jobs will not get lost (thanks to Postgres' transactional
+      guarantees), and that each job will execute at least once.
+    url: https://worker.graphile.org/docs
+    source: https://github.com/graphile/worker/blob/14b31469629e40d0071f1fa125a887cdb000af8c/website/docs/index.md
+    retrieved: 2026-12-23
+    conditions:
+      note: >-
+        Jobs of a crashed worker stay locked for at least 4 hours, so they count as unfinished when
+        a run ends, not as lost.
+  - id: run-at
+    property: no_early_start
+    quote: >-
+      a timestamp after which to run the job; defaults to now.
+    url: https://worker.graphile.org/docs/sql-add-job
+    source: https://github.com/graphile/worker/blob/14b31469629e40d0071f1fa125a887cdb000af8c/website/docs/sql-add-job.md
+    retrieved: 2026-12-23
+    conditions:
+      options: [delay]
+  - id: max-attempts
+    property: retry_bound
+    quote: >-
+      the maximum number of attempts we'll give the job
+    url: https://worker.graphile.org/docs/library/add-job
+    source: https://github.com/graphile/worker/blob/14b31469629e40d0071f1fa125a887cdb000af8c/website/docs/library/add-job.md
+    retrieved: 2026-12-23
+    params: { count: executions }
+allowances:
+  - property: at_most_n_runs
+    quote: >-
+      Most jobs will execute exactly once; but if something goes wrong (either with the job itself,
+      with worker, or with your infrastructure) then Graphile Worker will automatically retry the
+      job at a later time, following exponential backoff.
+    url: https://worker.graphile.org/docs
+    source: https://github.com/graphile/worker/blob/14b31469629e40d0071f1fa125a887cdb000af8c/website/docs/index.md
+    retrieved: 2026-12-23
+  - property: dedup_key_suppresses
+    quote: >-
+      Locked jobs will cause a new job to be scheduled instead.
+    url: https://worker.graphile.org/docs/job-key
+    source: https://github.com/graphile/worker/blob/14b31469629e40d0071f1fa125a887cdb000af8c/website/docs/job-key.md
+    retrieved: 2026-12-23
+    note: >-
+      In the default mode, `replace`, a key only covers a job that has not started.
+ambiguities:
+  - topic: How long do the jobs of a crashed worker wait?
+    quote: >-
+      the jobs that that worker was executing remain locked for at least 4 hours.
+    url: https://worker.graphile.org/docs/error-handling
+    source: https://github.com/graphile/worker/blob/14b31469629e40d0071f1fa125a887cdb000af8c/website/docs/error-handling.md
+    retrieved: 2026-12-23
+    note: >-
+      Another page says up to 4 hours. Either way it is longer than any run here, so whether such
+      jobs run again is not tested.

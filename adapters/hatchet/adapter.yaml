@@ -1,0 +1,4 @@
+system: hatchet
+title: Hatchet
+workloads: [workflows]
+compose: compose.yaml

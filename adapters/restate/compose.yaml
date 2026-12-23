@@ -1,0 +1,41 @@
+# Paths here are relative to clusters/, the project directory of every run.
+services:
+  # A single node that keeps its data on disk. The docs name this as a production
+  # setup for "workloads which can tolerate short downtimes".
+  restate:
+    image: restatedev/restate:latest
+    init: true
+    command: ['--node-name=restate-1']
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: server }
+    networks: [system]
+    # The default is to listen on IPv6 too, and not to start on hosts without it.
+    environment: { RESTATE_BIND_IP: 0.0.0.0 }
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8080/restate/health']
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  balancer:
+    image: haproxy:3.2-alpine
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: helper }
+    networks: [system]
+    volumes: ['../adapters/restate/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro']
+
+  control:
+    extends: { file: templates.yaml, service: control }
+    environment: &env
+      RESTATE_INGRESS: http://restate:8080
+      RESTATE_ADMIN: http://restate:9070
+    depends_on:
+      restate: { condition: service_healthy }
+
+  worker-1: &worker
+    extends: { file: templates.yaml, service: worker }
+    environment: { <<: *env, FAULTLINE_NODE: worker-1 }
+  worker-2:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-2 }
+  worker-3:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-3 }

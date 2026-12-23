@@ -1,0 +1,16 @@
+{
+  "name": "@faultline/adapter-graphile-worker",
+  "version": "0.2.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@faultline/adapter-kit": "workspace:*",
+    "@faultline/protocol": "workspace:*",
+    "graphile-worker": "0.18.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}
