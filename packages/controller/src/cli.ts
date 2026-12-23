@@ -1,13 +1,16 @@
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { Command, InvalidArgumentError } from 'commander';
 import type { Report } from '@faultline/checkers';
 import { jobOptions, type JobOption, type WorkloadKind } from '@faultline/protocol';
 import { findAdapter, listAdapters } from './adapters.ts';
-import { checkRun, describeReport, loadRun } from './check.ts';
+import { checkRun, describeReport, loadRun, readGuarantees } from './check.ts';
 import { conformanceProblems } from './conformance.ts';
 import { runControls } from './controls.ts';
 import { connect, sweep } from './docker.ts';
+import { checkQuotes, fetchText } from './quotes.ts';
 import { run, type RunOptions } from './run.ts';
-import { errorText, parseDuration } from './util.ts';
+import { errorText, parseDuration, repoRoot } from './util.ts';
 
 const program = new Command('faultline').description(
   'A correctness lab for job queues and durable-execution engines.',
@@ -160,6 +163,21 @@ program
     };
     const outcomes = await Promise.allSettled(findAdapter(flags.system).workloads.map(check));
     for (const o of outcomes) if (o.status === 'rejected') throw o.reason;
+  });
+
+program
+  .command('quotes')
+  .description('check that every quoted guarantee is in the documentation at the recorded commit')
+  .action(async () => {
+    const dir = join(repoRoot, 'guarantees');
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.yaml'))) {
+      const own = (url: string) => !url.startsWith('http');
+      const checks = await checkQuotes(readGuarantees(join(dir, file)), fetchText);
+      const bad = checks.filter((c) => c.problem && !own(c.url));
+      console.log(`${file}: ${checks.length - bad.length} of ${checks.length} quotes confirmed`);
+      for (const c of bad) console.log(`  "${c.quote.slice(0, 70)}..." ${c.problem}`);
+      if (bad.length > 0) process.exitCode = 1;
+    }
   });
 
 program

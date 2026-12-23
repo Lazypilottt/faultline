@@ -24,8 +24,15 @@ export interface CheckResult {
 export interface CheckParams {
   /** at_most_n_runs: completions allowed per job. */
   n: number;
-  /** retry_bound: count only attempts that ended in an error, or every execution including crashed ones. */
-  count: 'errors' | 'executions';
+  /**
+   * retry_bound: what to hold against the maximum.
+   * - `attempts`: attempt numbers the system itself handed out. A worker that is
+   *   cut off can fail a job without the system ever hearing of it. The system
+   *   then repeats that attempt under its old number, which is not one too many.
+   * - `errors`: every execution that ended in an error, heard of or not.
+   * - `executions`: every execution, crashed ones included.
+   */
+  count: 'attempts' | 'errors' | 'executions';
   /** retry_bound: attempts the docs allow beyond the configured maximum. */
   extra: number;
   /** no_early_start: how much early is still on time. Covers timer rounding. */
@@ -176,7 +183,16 @@ const concurrency: Checker = (run) => {
 const retryBound: Checker = (run, { count, extra }) => {
   const ran = run.jobs.filter((j) => j.effects.length > 0);
   const errors = (j: JobRecord) => j.effects.filter((e) => e.outcome === 'error').length;
-  const counted = (j: JobRecord) => (count === 'errors' ? errors(j) : j.effects.length);
+  const counted = (j: JobRecord) => {
+    switch (count) {
+      case 'attempts':
+        return new Set(j.effects.map((e) => e.attempt)).size;
+      case 'errors':
+        return errors(j);
+      case 'executions':
+        return j.effects.length;
+    }
+  };
   const anomalies = ran
     .filter((j) => counted(j) > j.spec.maxAttempts + extra)
     .map((j): Anomaly => ({

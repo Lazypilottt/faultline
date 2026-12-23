@@ -14,7 +14,7 @@ claims:
       An enqueued job is run to completion at least once, or is marked failed after its last allowed attempt.
     url: adapters/echo/README.md
     retrieved: 2026-12-22
-    params: { count: errors }
+    params: { count: attempts }
   - id: unique-keys
     property: dedup_key_suppresses
     quote: Two pending jobs never share a deduplication key.
@@ -27,6 +27,10 @@ claims:
     url: adapters/echo/README.md
     retrieved: 2026-12-22
 allowances:
+  - property: retry_bound
+    quote: A job may run more than once if a worker loses its database connection while running it.
+    url: adapters/echo/README.md
+    retrieved: 2026-12-22
   - property: at_most_n_runs
     quote: A job may run more than once if a worker loses its database connection while running it.
     url: adapters/echo/README.md

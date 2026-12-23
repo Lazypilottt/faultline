@@ -1,0 +1,104 @@
+# BullMQ, Redis backend. Read from docs.bullmq.io.
+system: bullmq
+versions: '^6.0.0'
+claims:
+  - id: at-least-once
+    property: no_lost_work
+    quote: >-
+      At-least-once delivery: every job is delivered to a worker at least once.
+    url: https://docs.bullmq.io/
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/README.md
+    retrieved: 2026-12-22
+  - id: once-in-normal-operation
+    property: at_most_n_runs
+    quote: >-
+      Under normal operation each job is processed exactly once
+    url: https://docs.bullmq.io/
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/README.md
+    retrieved: 2026-12-22
+    conditions: { withoutFaults: true }
+    params: { n: 1 }
+  - id: dedup-simple-mode
+    property: dedup_key_suppresses
+    quote: >-
+      This means that as long as the job remains in an incomplete state (neither succeeded nor
+      failed), any subsequent job with the same deduplication ID will be ignored.
+    url: https://docs.bullmq.io/guide/jobs/deduplication
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/guide/jobs/deduplication.md
+    retrieved: 2026-12-22
+    conditions: { options: [dedup] }
+    params: { window: unfinished }
+  - id: delay
+    property: no_early_start
+    quote: >-
+      Add a job that will be delayed by at least 5 seconds.
+    url: https://docs.bullmq.io/guide/jobs/delayed
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/guide/jobs/delayed.md
+    retrieved: 2026-12-22
+    conditions: { options: [delay] }
+  - id: attempts
+    property: retry_bound
+    quote: >-
+      To retry a job automatically when it fails, add it with the `attempts` option set to the maximum
+      number of attempts
+    url: https://docs.bullmq.io/guide/retrying-failing-jobs
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/guide/retrying-failing-jobs.md
+    retrieved: 2026-12-22
+    params: { count: attempts }
+  - id: global-concurrency
+    property: concurrency_limit
+    quote: >-
+      The global concurrency factor is a queue option that determines how many jobs are allowed to be
+      processed in parallel across all your worker instances.
+    url: https://docs.bullmq.io/guide/queues/global-concurrency
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/guide/queues/global-concurrency.md
+    retrieved: 2026-12-22
+    conditions: { options: [concurrencyLimit], notUnder: [pause, partition] }
+allowances:
+  - property: retry_bound
+    quote: >-
+      if a worker crashes or loses the lock of a job while processing it, the job can be processed
+      again, so design your processors to be idempotent.
+    url: https://docs.bullmq.io/
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/README.md
+    retrieved: 2026-12-22
+    note: >-
+      A worker that is cut off cannot report a failed attempt, so BullMQ repeats that attempt.
+  - property: at_most_n_runs
+    quote: >-
+      if a worker crashes or loses the lock of a job while processing it, the job can be processed
+      again, so design your processors to be idempotent.
+    url: https://docs.bullmq.io/
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/README.md
+    retrieved: 2026-12-22
+  - property: concurrency_limit
+    quote: >-
+      When a worker is not able to notify the queue that it is still working on a given job, that job
+      is moved back to the waiting list, or to the failed set.
+    url: https://docs.bullmq.io/guide/jobs/stalled
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/guide/jobs/stalled.md
+    retrieved: 2026-12-22
+    note: >-
+      A worker that is cut off or paused keeps running a job that another worker may already have
+      taken over.
+ambiguities:
+  - topic: Does the global limit hold while jobs stall?
+    quote: >-
+      The global concurrency factor is a queue option that determines how many jobs are allowed to be
+      processed in parallel across all your worker instances.
+    url: https://docs.bullmq.io/guide/queues/global-concurrency
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/guide/queues/global-concurrency.md
+    retrieved: 2026-12-22
+    note: >-
+      The page does not mention stalled jobs. The lenient reading is used: the claim is not applied
+      under pauses and partitions.
+  - topic: Is a job lost if it stalls too often?
+    quote: >-
+      If a job stalls more than a predefined limit (see the maxStalledCount option), the job will be
+      failed permanently
+    url: https://docs.bullmq.io/guide/jobs/stalled
+    source: https://github.com/taskforcesh/bullmq/blob/f444b5b95f0d480780a74662fee392eed04e9a48/docs/gitbook/guide/jobs/stalled.md
+    retrieved: 2026-12-22
+    note: >-
+      Such a job ends in the failed set although its own code never failed. The docs describe it, so
+      it counts as a reported failure and not as lost work.

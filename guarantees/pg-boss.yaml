@@ -1,0 +1,71 @@
+# pg-boss. Read from the project's documentation site.
+system: pg-boss
+versions: '^12.0.0'
+claims:
+  - id: at-least-once
+    property: no_lost_work
+    quote: >-
+      Jobs are delivered at least once.
+    url: https://timgit.github.io/pg-boss/introduction
+    source: https://github.com/timgit/pg-boss/blob/6d6e49e54470d79cdcad552fc68b75478821dd02/docs/introduction.md
+    retrieved: 2026-12-22
+  - id: exclusive-policy
+    property: dedup_key_suppresses
+    quote: >-
+      A job can't enter one of those states while another job with the same key is in it. A send
+      returns `null` when the state it would create is taken
+    url: https://timgit.github.io/pg-boss/api/queues
+    source: https://github.com/timgit/pg-boss/blob/6d6e49e54470d79cdcad552fc68b75478821dd02/docs/api/queues.md
+    retrieved: 2026-12-22
+    conditions: { options: [dedup] }
+    params: { window: unfinished }
+  - id: start-after
+    property: no_early_start
+    quote: >-
+      int: seconds to delay starting the job
+    url: https://timgit.github.io/pg-boss/api/jobs
+    source: https://github.com/timgit/pg-boss/blob/6d6e49e54470d79cdcad552fc68b75478821dd02/docs/api/jobs.md
+    retrieved: 2026-12-22
+    conditions: { options: [delay] }
+  - id: retry-limit
+    property: retry_bound
+    quote: >-
+      A job that fails through either mechanism follows the same retry logic (`retryLimit`,
+      `retryDelay`, etc.).
+    url: https://timgit.github.io/pg-boss/api/queues
+    source: https://github.com/timgit/pg-boss/blob/6d6e49e54470d79cdcad552fc68b75478821dd02/docs/api/queues.md
+    retrieved: 2026-12-22
+    params: { count: executions }
+  - id: group-concurrency
+    property: concurrency_limit
+    quote: >-
+      Use `groupConcurrency` when you need a strict limit across all your nodes
+    url: https://timgit.github.io/pg-boss/api/workers
+    source: https://github.com/timgit/pg-boss/blob/6d6e49e54470d79cdcad552fc68b75478821dd02/docs/api/workers.md
+    retrieved: 2026-12-22
+    conditions: { options: [concurrencyLimit], notUnder: [pause, partition] }
+allowances:
+  - property: at_most_n_runs
+    quote: >-
+      A handler can run more than once for the same job, because pg-boss retries the job if a worker
+      crashes or the job runs past its expiration.
+    url: https://timgit.github.io/pg-boss/introduction
+    source: https://github.com/timgit/pg-boss/blob/6d6e49e54470d79cdcad552fc68b75478821dd02/docs/introduction.md
+    retrieved: 2026-12-22
+  - property: concurrency_limit
+    quote: >-
+      A worker that only looked dead (a network partition, a stalled event loop) keeps running its
+      handler after pg-boss fails its job this way.
+    url: https://timgit.github.io/pg-boss/api/queues
+    source: https://github.com/timgit/pg-boss/blob/6d6e49e54470d79cdcad552fc68b75478821dd02/docs/api/queues.md
+    retrieved: 2026-12-22
+ambiguities:
+  - topic: Does the strict limit cover handlers of workers that only look dead?
+    quote: >-
+      Use `groupConcurrency` when you need a strict limit across all your nodes
+    url: https://timgit.github.io/pg-boss/api/workers
+    source: https://github.com/timgit/pg-boss/blob/6d6e49e54470d79cdcad552fc68b75478821dd02/docs/api/workers.md
+    retrieved: 2026-12-22
+    note: >-
+      Another page says such handlers keep running. The lenient reading is used: the claim is not
+      applied under pauses and partitions.

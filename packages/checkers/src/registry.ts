@@ -39,7 +39,7 @@ export const claim = z.strictObject({
   params: z
     .strictObject({
       n: z.number().int().positive().optional(),
-      count: z.enum(['errors', 'executions']).optional(),
+      count: z.enum(['attempts', 'errors', 'executions']).optional(),
       extra: z.number().int().nonnegative().optional(),
       toleranceMs: z.number().nonnegative().optional(),
       window: z.enum(['unfinished', 'forever']).optional(),

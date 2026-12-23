@@ -133,6 +133,37 @@ describe('every planted anomaly is found, and nothing else', () => {
       { count: 'executions' },
     ));
 
+  test('retry_bound: with `attempts`, repeating an attempt under its old number is fine', async () => {
+    await fc.assert(
+      fc.property(anyRun, (s) => {
+        plant(
+          s,
+          ids(s, (_, id) => s.effects.some((e) => e.job_or_step_id === id)),
+          (id) => {
+            for (let i = 0; i < 6; i++) s.effects.push(effect(id, 1, 9e9, 9e9 + 1, { outcome: 'error' }));
+          },
+        );
+        expect(flagged('retry_bound', s, { count: 'attempts' })).toEqual(new Set());
+      }),
+      runs,
+    );
+  });
+
+  test('retry_bound: with `attempts`, a number above the maximum is found', () =>
+    property(
+      'retry_bound',
+      (s) =>
+        plant(
+          s,
+          ids(s, (_, id) => s.effects.some((e) => e.job_or_step_id === id)),
+          (id) => {
+            const { maxAttempts } = s.jobs.get(id)!.spec;
+            for (let i = 1; i <= maxAttempts + 1; i++) s.effects.push(effect(id, i, i, null));
+          },
+        ),
+      { count: 'attempts' },
+    ));
+
   test('no_early_start: a start before the delay is over', () =>
     property('no_early_start', (s) =>
       plant(
