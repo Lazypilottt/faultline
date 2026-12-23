@@ -23,7 +23,7 @@ const makeRun = (runId: string, findings: Finding[], faults: unknown[] = []): Re
   }) as unknown as ReportRun;
 
 const input = (runs: ReportRun[], findings: object = {}, more: object = {}): ReportInput => ({
-  ...{ title: 'Demo', system: 'demo', runs, excluded: 0 },
+  ...{ title: 'Demo', system: 'demo', dir: 'adapters/demo', runs, excluded: 0 },
   guarantees: {
     ...{ system: 'demo', versions: '*', allowances: [], recommendations: [], ambiguities: [] },
     claims: [

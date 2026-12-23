@@ -51,6 +51,8 @@ export interface ReportRun {
 export interface ReportInput {
   title: string;
   system: string;
+  /** Where the adapter is, seen from the root of the repository. */
+  dir: string;
   runs: readonly ReportRun[];
   /** Runs left out because something went wrong with the harness itself. */
   excluded: number;
@@ -196,7 +198,11 @@ export function findingGroups(runs: readonly ReportRun[]) {
   return groups;
 }
 
-function setupSection({ runs, system }: ReportInput): string {
+/** Reports are in `reports/<system>/`. Our own systems have their documentation in this repository. */
+const link = (target: string) => (/^https?:/.test(target) ? target : `../../${target}`);
+const docs = (url: string) => `[docs](${link(url)})`;
+
+function setupSection({ runs, dir }: ReportInput): string {
   const { meta } = runs[0]!;
   const versions = uniq(runs.map((r) => r.meta.capabilities.version));
   const images = uniq(
@@ -210,7 +216,7 @@ function setupSection({ runs, system }: ReportInput): string {
     `- **Images:** ${images.map((i) => `\`${i}\``).join(', ') || 'built locally'}`,
     `- **Nodes:** ${meta.nodes.map((n) => `${n.name} (${n.role})`).join(', ')}`,
     `- **Host:** ${hosts.join('; ')}`,
-    `- **Adapter:** [adapters/${system}](../../adapters/${system})`,
+    `- **Adapter:** [${dir}](${link(dir)})`,
     '',
     'Configuration:',
     '',
@@ -222,7 +228,7 @@ function setupSection({ runs, system }: ReportInput): string {
 
 function promisesSection(g: Guarantees | undefined): string {
   if (!g) return 'There is no guarantee file for this system, so nothing here is judged.';
-  const quote = (q: { quote: string; url: string }) => `“${q.quote}” ([docs](${q.url}))`;
+  const quote = (q: { quote: string; url: string }) => `“${q.quote}” (${docs(q.url)})`;
   const parts = [
     'Each claim is judged only as far as the documentation makes it.',
     table(
@@ -409,7 +415,7 @@ function agentsSection({ runs, guarantees }: ReportInput): string | undefined {
   });
   if (rows.length === 0) return undefined;
   const advice = (guarantees?.recommendations ?? []).map(
-    (r) => `- “${r.quote}” ([docs](${r.url}))${r.note ? ` ${r.note}` : ''}`,
+    (r) => `- “${r.quote}” (${docs(r.url)})${r.note ? ` ${r.note}` : ''}`,
   );
   return [
     'An agent makes a plan, looks up an order, charges a customer and writes a confirmation. The LLM and the ' +
@@ -572,6 +578,7 @@ export function loadReportInput(system: string): ReportInput {
   return {
     title: adapter.title,
     system: adapter.system,
+    dir: relative(repoRoot, adapter.dir),
     ...loadReportRuns(adapter.system),
     guarantees: guaranteesFor(adapter.system),
     triage: readTriage(adapter.system),

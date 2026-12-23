@@ -90,12 +90,14 @@ const source = { url: 'https://demo.dev/docs', retrieved: '2026-01-01' };
 const input = (kind: Finding['kind'], verdicts: object = {}) => ({
   title: 'Demo',
   system: 'demo',
+  dir: 'controls/demo',
   runs: [makeRun(kind)],
   excluded: 1,
   guarantees: guarantees.parse({
     system: 'demo',
     versions: '*',
     claims: [{ id: 'once', property: 'at_most_n_runs', quote: 'exactly | once', ...source }],
+    allowances: [{ property: 'retry_bound', quote: 'Up to a point.', ...source, url: 'controls/README.md' }],
     ambiguities: [{ topic: 'Limits', quote: 'about ten', note: 'Read leniently.', ...source }],
   }),
   triage: triage.parse(verdicts),
@@ -113,6 +115,8 @@ test('a measurement is reported with its timeline, rate, triage and distribution
   expect(text).toContain('Draft, not published');
   expect(text).toContain('“exactly \\| once” ([docs](https://demo.dev/docs))');
   expect(text).toContain('Read leniently.');
+  expect(text).toContain('[controls/demo](../../controls/demo)');
+  expect(text).toContain('“Up to a point.” ([docs](../../controls/README.md))');
   expect(text).toContain('| kill + pause | 1 | 1 min | 1 | 2 | 0 |');
   expect(text).toContain('1 more run left out');
   expect(text).toContain('| A job completes at most n times. | 1,000 | held in every run | 2 | 0.200% |');

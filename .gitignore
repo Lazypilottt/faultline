@@ -1,7 +1,7 @@
 node_modules/
 dist/
 coverage/
-runs/
+/runs/
 private/
 # Drafts stay out of the repository until their maintainers have seen them.
 reports/*/draft.md
