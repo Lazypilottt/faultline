@@ -48,7 +48,16 @@ export async function effect<T>(input: EffectInput, body: () => Promise<T>): Pro
   await db().query(
     `insert into effects (effect_id, job_or_step_id, kind, worker, attempt, payload_hash, mono_start, data)
      values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [effectId, input.id, input.kind, input.worker ?? node(), input.attempt, hash, monoUs(), input.data ?? null],
+    [
+      effectId,
+      input.id,
+      input.kind,
+      input.worker ?? node(),
+      input.attempt,
+      hash,
+      monoUs(),
+      input.data ?? null,
+    ],
   );
   const finish = (outcome: 'ok' | 'error') =>
     db().query(

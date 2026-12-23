@@ -1,4 +1,11 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["packages/*/src", "packages/*/test", "adapters/*/src", "adapters/*/test", "controls/*/src", "*.config.ts"]
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "adapters/*/src",
+    "adapters/*/test",
+    "controls/*/src",
+    "*.config.ts"
+  ]
 }
