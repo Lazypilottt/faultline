@@ -4,17 +4,25 @@
 
 The nemesis works through a schedule that is generated from the seed and written to `faults.jsonl` before the run starts. What really happened, and when, is recorded in the history.
 
-| Fault        | What it does                                                                      | How it is undone                      |
-| ------------ | --------------------------------------------------------------------------------- | ------------------------------------- |
-| `kill`       | SIGKILL to every process in the container                                         | The container is started again        |
-| `pause`      | SIGSTOP to every process in the container                                         | SIGCONT                               |
-| `partition`  | iptables rules inside the chosen workers drop all packets to and from other nodes | The rules are flushed                 |
-| `restart-db` | A clean shutdown of the system's database                                         | It is started again and becomes ready |
+| Fault              | What it does                                                                                             | How it is undone                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `kill`             | SIGKILL to every process in the container                                                                | The container is started again                                       |
+| `pause`            | SIGSTOP to every process in the container                                                                | SIGCONT                                                              |
+| `partition`        | iptables rules inside the chosen workers drop all packets to and from other nodes                        | The rules are flushed                                                |
+| `restart-db`       | A clean shutdown of the system's database                                                                | It is started again and becomes ready                                |
+| `clock-skew`       | libfaketime moves the wall clock of one container, or makes it run fast                                  | The clock is right again                                             |
+| `latency`          | A proxy delays traffic between the workers and the server or database, with jitter and limited bandwidth | The delay is removed                                                 |
+| `drop-connections` | The same proxy closes all open connections and refuses new ones                                          | It accepts connections again                                         |
+| `disk-full`        | A file fills the small disk that holds the database's data                                               | The file is deleted, and the database is started again if it gave up |
+| `failover`         | The PostgreSQL primary is killed and its synchronous standby is promoted. The proxy sends clients there  | The old primary comes back as the new standby                        |
 
 - **Aim and length** are set per fault, for example `kill:db` or `pause@35s-45s`.
 - Faults on different nodes may overlap. Faults on the same node never do.
 - Every run ends with a full heal. The system then gets time to finish its work before anything is judged.
 - `kill:db` is a crash of the database process, not a power failure: data already handed to the operating system survives.
+
+- **Clock skew** affects wall clocks only. The monotonic clock stays true, as it does on a real machine whose time is corrected.
+- The proxy, the small disk and the standby are added to the cluster only when the chosen faults need them. A run without them uses the system's plain setup.
 
 ### What the nemesis cannot touch
 
@@ -59,12 +67,17 @@ Each property has one checker: a pure function over the history and the ledger.
 | `retry_bound`          | A job was attempted more often than its maximum plus whatever the documentation allows                                           |
 | `no_early_start`       | A delayed job started more than 100 ms before its delay was over                                                                 |
 | `dedup_key_suppresses` | Two jobs with one key both ran, although the second was requested and answered while the first was accepted and still unfinished |
+| `workflow_completes`   | An acknowledged workflow never ran all of its steps to the end                                                                   |
+| `step_not_rerun`       | A step ran again although the workflow had moved past it, which means that its result had been stored                            |
+| `activity_runs`        | A step completed more than _n_ times                                                                                             |
+| `workflow_dedup`       | Starting a workflow twice with one ID led to two executions                                                                      |
 
 When the evidence leaves room for doubt, the checkers stay silent:
 
 - A request without a clear answer (`info`) is never counted as lost.
 - An execution that never finished has no known end, so it is left out of the concurrency count.
 - Work still pending when the run ends is reported as `unfinished`. That is a measurement, not a violation.
+- A step that starts late on a worker that had been paused or cut off is reported as `late-start`. The worker may have been given the step before the engine moved on.
 
 ### Violations and measurements
 
@@ -74,6 +87,12 @@ An anomaly is a **violation** only if it breaks a claim in `guarantees/<system>.
 
 - Property tests run every checker on 10,000 generated correct histories, where it must stay silent, and on 10,000 with planted anomalies, where it must find exactly those.
 - Two deliberately broken queues in `controls/` must be caught in real clusters. `pnpm faultline controls` runs them.
+
+## From a finding to a reproducer
+
+`faultline shrink` reruns a failing run with fewer and fewer of its faults (delta debugging), then with fewer targets and shorter durations, and keeps the smallest schedule that still shows the same finding. `faultline repro` repeats a run and reports how often the finding comes back.
+
+A run also records how much the host's processor, memory and disk were under pressure. Timings from an overloaded host say more about the host than about the system, so such runs carry a warning.
 
 ## Triage categories
 

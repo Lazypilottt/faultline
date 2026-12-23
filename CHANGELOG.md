@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+The first real systems.
+
+- Adapters and guarantee files for BullMQ, pg-boss and Temporal. Every quote can be checked against the documentation's source with `faultline quotes`.
+- Checkers for workflow engines: lost workflows, completed steps that run again, step executions and duplicate starts.
+- `faultline shrink` reduces a failing run to the faults that matter, and `faultline repro` measures how often a finding comes back.
+- `faultline report` drafts a report from saved runs. Suspected violations are kept out of it.
+- New faults: clock skew, latency, dropped connections, full disks and PostgreSQL failover.
+- Runs record host pressure, and warn when the host was overloaded.
+
 ## 0.1.0
 
 The lab, proven on planted bugs.
