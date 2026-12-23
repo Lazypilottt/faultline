@@ -96,7 +96,7 @@ function strength(type: FaultType, rng: Rng): Record<string, number> | undefined
 const settleMs = 2000;
 
 /** Nodes a fault needs to itself. A partition also needs a stable database address. */
-function occupied(event: FaultEvent, nodes: readonly Node[]): string[] {
+export function occupied(event: FaultEvent, nodes: readonly Node[]): string[] {
   if (event.type !== 'partition') return event.targets;
   return [
     ...event.targets,
