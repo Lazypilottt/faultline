@@ -13,6 +13,8 @@ runs:
     - uses: actions/setup-node@v5
       with:
         node-version: 22
+        # Otherwise it looks for the package manager of your repository, which may not be installed yet.
+        package-manager-cache: false
     - id: run
       shell: bash
       working-directory: ${{ github.action_path }}
@@ -25,11 +27,15 @@ runs:
         pnpm install --silent --frozen-lockfile
         code=0
         pnpm --silent faultline ci --config "$GITHUB_WORKSPACE/$CONFIG" ${SEED:+--seed "$SEED"} || code=$?
-        echo "run=$(ls -t runs 2>/dev/null | head -n 1)" >> "$GITHUB_OUTPUT"
+        run=$(ls -t runs 2>/dev/null | head -n 1 || true)
+        if [ -n "$run" ]; then
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "path=$(realpath "runs/$run")" >> "$GITHUB_OUTPUT"
+        fi
         exit $code
-    - if: failure()
+    - if: failure() && steps.run.outputs.run
       uses: actions/upload-artifact@v4
       with:
         name: faultline-${{ steps.run.outputs.run }}
-        path: ${{ github.action_path }}/runs/${{ steps.run.outputs.run }}
+        path: ${{ steps.run.outputs.path }}
         if-no-files-found: ignore
