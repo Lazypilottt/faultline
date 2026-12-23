@@ -16,3 +16,5 @@ __pycache__/
 .env.*
 *.tsbuildinfo
 .DS_Store
+# The write-up has results about systems whose maintainers have not seen them yet.
+docs/blog-draft.md
