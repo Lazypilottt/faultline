@@ -6,6 +6,10 @@ export const properties = {
   retry_bound: 'A failing job is not attempted more often than configured.',
   no_early_start: 'A delayed job does not start before its scheduled time.',
   dedup_key_suppresses: 'Of several jobs with one deduplication key, only one runs.',
+  workflow_completes: 'Every acknowledged workflow runs all of its steps and ends.',
+  step_not_rerun: 'A step does not run again once the workflow has moved past it.',
+  activity_runs: 'A step completes at most n times.',
+  workflow_dedup: 'Starting a workflow twice with one ID creates one execution.',
 } as const;
 
 export type Property = keyof typeof properties;

@@ -25,19 +25,23 @@ export async function runJob(job: JobSpec, attempt: number): Promise<void> {
 
 export const stepId = (workflowId: string, step: number) => `${workflowId}/${step}`;
 
-/** The body of every step in the workflows workload. Its result is checked by the next step. */
-export async function runStep(workflow: WorkflowSpec, step: number, attempt: number): Promise<string> {
+/**
+ * The body of every step in the workflows workload. `execution` is the engine's
+ * own ID for this execution, which tells two executions of one workflow ID apart.
+ */
+export async function runStep(
+  workflow: Pick<WorkflowSpec, 'id' | 'stepDurationMs'>,
+  step: number,
+  attempt: number,
+  execution: string,
+): Promise<string> {
   const id = stepId(workflow.id, step);
   record({ op: 'start', phase: 'ok', id, attempt });
   const result = `${id}:done`;
-  await effect({ id, kind: 'step', attempt, payload: { workflow: workflow.id, step } }, () =>
-    sleep(workflow.stepDurationMs),
+  await effect(
+    { id, kind: 'step', attempt, payload: { workflow: workflow.id, step }, data: { execution } },
+    () => sleep(workflow.stepDurationMs),
   );
   record({ op: 'step', phase: 'ok', id, attempt, data: { result } });
   return result;
-}
-
-/** Call this at the end of the workflow function. Engines may replay it, so it can appear twice. */
-export function workflowDone(workflow: WorkflowSpec): void {
-  record({ op: 'complete', phase: 'ok', id: workflow.id });
 }

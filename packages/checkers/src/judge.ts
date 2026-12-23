@@ -1,6 +1,7 @@
 import type { HistoryEvent, LedgerRow } from '@faultline/protocol';
 import { satisfies, valid } from 'semver';
-import { checkers, defaultParams, type Anomaly, type CheckResult } from './checkers.ts';
+import { defaultParams, type Anomaly, type CheckResult } from './check.ts';
+import { checkers } from './checkers.ts';
 import { indexRun } from './data.ts';
 import { propertyNames, type Property } from './properties.ts';
 import { whyNot, type Claim, type Guarantees, type RunContext } from './registry.ts';
@@ -37,12 +38,20 @@ const severities: Record<Property, Finding['severity']> = {
   concurrency_limit: 'medium',
   no_early_start: 'medium',
   retry_bound: 'low',
+  workflow_completes: 'high',
+  step_not_rerun: 'high',
+  activity_runs: 'high',
+  workflow_dedup: 'high',
 };
 
 const maxExamples = 5;
 
-/** Not finishing in the time the harness allows is not proof of a loss. */
-const inconclusive = new Set(['unfinished']);
+/** Anomalies that never prove a claim broken, and why. */
+const inconclusive: Record<string, string> = {
+  unfinished: 'the system had not finished when the run ended, which proves nothing either way',
+  failed: 'the system itself reports these as failed, so they are not lost',
+  'late-start': 'the worker had been cut off and may have received the step before the engine moved on',
+};
 
 export function check(
   history: readonly HistoryEvent[],
@@ -90,7 +99,7 @@ export function check(
     for (const c of applicable) {
       const params = Object.fromEntries(Object.entries(c.params).filter(([, v]) => v !== undefined));
       const { anomalies } = checkers[property](run, { ...defaultParams, ...params });
-      const broken = anomalies.filter((a) => !inconclusive.has(a.category));
+      const broken = anomalies.filter((a) => !(a.category in inconclusive));
       broken.forEach((a) => violated.add(a.ids.join()));
       add('violation', broken, { claim: { id: c.id, quote: c.quote, url: c.url } });
     }
@@ -99,11 +108,10 @@ export function check(
     const allowance = guarantees?.allowances.find((a) => a.property === property);
     const skipped = own.map((c) => `claim ${c.id} does not apply: ${whyNot(c, context)}`);
     const because = (category: string) =>
-      inconclusive.has(category)
-        ? 'the system had not finished when the run ended, which proves nothing either way'
-        : allowance
-          ? `documented: "${allowance.quote}" (${allowance.url})`
-          : (skipped[0] ?? 'no claim in the guarantee file covers this');
+      inconclusive[category] ??
+      (allowance
+        ? `documented: "${allowance.quote}" (${allowance.url})`
+        : (skipped[0] ?? 'no claim in the guarantee file covers this'));
     for (const category of new Set(rest.map((a) => a.category))) {
       add(
         'measurement',

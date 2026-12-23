@@ -67,7 +67,6 @@ export function conformanceProblems(result: Pick<RunResult, 'meta' | 'history' |
       for (let step = 1; step <= spec.steps; step++) {
         if (!byItem.get(`${id}/${step}`)?.some((e) => e.outcome === 'ok')) missing.push(`${id}/${step}`);
       }
-      if (!history.some((e) => e.op === 'complete' && e.id === id)) missing.push(`${id} (complete event)`);
       continue;
     }
     const runs = byItem.get(id) ?? [];
@@ -97,7 +96,7 @@ export function conformanceProblems(result: Pick<RunResult, 'meta' | 'history' |
   examples(
     'completions in the history without an effect',
     history
-      .filter((e) => (e.op === 'complete' && !('steps' in (specs.get(e.id) ?? {}))) || e.op === 'step')
+      .filter((e) => e.op === 'complete' || e.op === 'step')
       .map((e) => e.id)
       .filter((id) => !completions.has(id)),
   );

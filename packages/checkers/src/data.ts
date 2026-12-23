@@ -41,8 +41,8 @@ export interface WorkflowRecord {
   requests: Request[];
   acknowledged: boolean;
   final: FinalState;
-  /** The workflow function reached its end. Replays can record this more than once. */
-  completions: HistoryEvent[];
+  /** Effects by step number, starting at 1. */
+  steps: Map<number, EffectRow[]>;
 }
 
 /** A history and ledger, indexed once for all checkers. */
@@ -52,6 +52,22 @@ export interface RunData {
   jobs: JobRecord[];
   workflows: WorkflowRecord[];
   concurrencyLimit: number | undefined;
+  /** Was this node paused or partitioned at any point in this stretch of time? */
+  cutOff(node: string, fromUs: number, toUs: number): boolean;
+}
+
+function cutOffPeriods(history: readonly HistoryEvent[]): RunData['cutOff'] {
+  const periods: { fault: string; nodes: string[]; from: number; to: number }[] = [];
+  for (const e of history) {
+    if (e.op !== 'fault' || (e.data?.type !== 'pause' && e.data?.type !== 'partition')) continue;
+    // From the moment the fault was asked for until it was confirmed undone.
+    if (e.data.action === 'apply' && e.phase === 'invoke') {
+      periods.push({ fault: e.id, nodes: e.data.targets as string[], from: e.mono, to: Infinity });
+    } else if (e.data.action === 'undo' && e.phase === 'ok') {
+      for (const p of periods) if (p.fault === e.id) p.to = e.mono;
+    }
+  }
+  return (node, from, to) => periods.some((p) => p.nodes.includes(node) && p.from <= to && from <= p.to);
 }
 
 function pairRequests(events: readonly HistoryEvent[]): Request[] {
@@ -69,10 +85,6 @@ export function indexRun(history: readonly HistoryEvent[], ledger: readonly Ledg
   const byItem = groupBy(effects, (e) => e.job_or_step_id);
   const finals = new Map(
     history.filter((e) => e.op === 'final').map((e) => [e.id, e.data?.state as FinalState]),
-  );
-  const completions = groupBy(
-    history.filter((e) => e.op === 'complete'),
-    (e) => e.id,
   );
   const requests = (op: 'enqueue' | 'start_workflow') =>
     [
@@ -93,13 +105,17 @@ export function indexRun(history: readonly HistoryEvent[], ledger: readonly Ledg
       final: finals.get(id) ?? 'unknown',
     };
   });
-  const workflows = requests('start_workflow').map(([id, found]): WorkflowRecord => ({
-    spec: found[0]!.invoke.data!.spec as WorkflowSpec,
-    requests: found,
-    acknowledged: found.some((r) => r.outcome?.phase === 'ok'),
-    final: finals.get(id) ?? 'unknown',
-    completions: completions.get(id) ?? [],
-  }));
+  const workflows = requests('start_workflow').map(([id, found]): WorkflowRecord => {
+    const spec = found[0]!.invoke.data!.spec as WorkflowSpec;
+    const steps = Array.from({ length: spec.steps }, (_, i) => i + 1);
+    return {
+      spec,
+      requests: found,
+      acknowledged: found.some((r) => r.outcome?.phase === 'ok'),
+      final: finals.get(id) ?? 'unknown',
+      steps: new Map(steps.map((step) => [step, byItem.get(`${id}/${step}`) ?? []])),
+    };
+  });
   const started = history.find((e) => e.op === 'marker' && e.id === 'workload');
   const limit = started?.data?.concurrencyLimit;
   return {
@@ -108,5 +124,6 @@ export function indexRun(history: readonly HistoryEvent[], ledger: readonly Ledg
     jobs,
     workflows,
     concurrencyLimit: typeof limit === 'number' ? limit : undefined,
+    cutOff: cutOffPeriods(history),
   };
 }

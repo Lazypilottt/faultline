@@ -1,12 +1,4 @@
-import {
-  errorText,
-  guardWorker,
-  observe,
-  runJob,
-  runStep,
-  sleep,
-  workflowDone,
-} from '@faultline/adapter-kit';
+import { errorText, guardWorker, observe, runJob, runStep, sleep } from '@faultline/adapter-kit';
 import type { JobSpec, WorkflowSpec } from '@faultline/protocol';
 import type { PoolClient } from 'pg';
 import { makePool } from './db.ts';
@@ -48,8 +40,7 @@ async function runOne(client: PoolClient): Promise<boolean> {
   const attempt = row.attempts + 1;
   let state = 'completed';
   if ('steps' in row.spec) {
-    for (let step = 1; step <= row.spec.steps; step++) await runStep(row.spec, step, attempt);
-    workflowDone(row.spec);
+    for (let step = 1; step <= row.spec.steps; step++) await runStep(row.spec, step, attempt, row.id);
   } else {
     try {
       await runJob(row.spec, attempt);

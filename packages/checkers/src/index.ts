@@ -1,3 +1,4 @@
+export * from './check.ts';
 export * from './checkers.ts';
 export * from './data.ts';
 export * from './judge.ts';

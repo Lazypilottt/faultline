@@ -79,7 +79,7 @@ async function bundle(adapter: Adapter, outdir: string): Promise<void> {
   const src = join(adapter.dir, 'src');
   await build({
     entryPoints: readdirSync(src)
-      .filter((f) => /^(worker|control|server)[\w-]*\.ts$/.test(f))
+      .filter((f) => f.endsWith('.ts'))
       .map((f) => join(src, f)),
     outdir,
     bundle: true,
