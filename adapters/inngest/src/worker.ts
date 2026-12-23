@@ -1,7 +1,7 @@
 import { errorText, guardWorker, node, runStep, sleep } from '@faultline/adapter-kit';
 import type { WorkflowSpec } from '@faultline/protocol';
 import { connect } from 'inngest/connect';
-import { config, eventName, inngest } from './config.ts';
+import { config, eventName, inngest, probeName } from './config.ts';
 
 guardWorker();
 
@@ -16,10 +16,12 @@ const steps = inngest.createFunction(
   },
 );
 
+const probe = inngest.createFunction({ id: 'probe', triggers: [{ event: probeName }] }, () => 'ready');
+
 for (;;) {
   try {
     const connection = await connect({
-      apps: [{ client: inngest, functions: [steps] }],
+      apps: [{ client: inngest, functions: [steps, probe] }],
       instanceId: node(),
       maxWorkerConcurrency: config.maxWorkerConcurrency,
     });

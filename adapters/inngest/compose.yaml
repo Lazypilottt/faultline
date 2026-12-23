@@ -23,7 +23,9 @@ services:
       redis: { condition: service_healthy }
     healthcheck:
       test: ['CMD', 'inngest', 'alpha', 'doctor', 'healthcheck']
-      interval: 2s
+      interval: 30s
+      start_period: 3m
+      start_interval: 1s
       timeout: 5s
       retries: 60
 
