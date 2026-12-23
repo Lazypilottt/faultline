@@ -1,6 +1,7 @@
 import { faultableRoles, type FaultableRole, type FaultEvent } from '@faultline/protocol';
 import type Docker from 'dockerode';
 import type { Cluster } from '../cluster.ts';
+import { clockFile, diskService, fillFile, proxyService } from '../overlays.ts';
 import { byRun, exec, roleLabel, runLabel, serviceLabel } from '../docker.ts';
 import { until } from '../util.ts';
 
@@ -52,13 +53,14 @@ async function startAndWait(container: Docker.Container): Promise<void> {
 const pause = (container: Docker.Container) => mustExec(container, 'kill -STOP -1');
 const resume = (container: Docker.Container) => mustExec(container, 'kill -CONT -1');
 
-/** Addresses on the system network of every node outside `inside`. The witness is never on it. */
+/** Addresses of every node outside `inside`, on every network but the witness's own. */
 async function outsideAddresses(cluster: Cluster, inside: readonly string[]): Promise<string[]> {
   const out: string[] = [];
   for (const c of await cluster.docker.listContainers({ filters: byRun(cluster.runId) })) {
     if (inside.includes(c.Labels[serviceLabel]!) || c.Labels[roleLabel] === 'witness') continue;
-    const address = c.NetworkSettings.Networks[`${cluster.runId}_system`]?.IPAddress;
-    if (address) out.push(address);
+    for (const [network, { IPAddress }] of Object.entries(c.NetworkSettings.Networks)) {
+      if (IPAddress && network !== `${cluster.runId}_witness`) out.push(IPAddress);
+    }
   }
   return out;
 }
@@ -85,6 +87,116 @@ async function cut(container: Docker.Container, addresses: readonly string[]): P
 const reconnect = (container: Docker.Container) =>
   mustExec(container, 'if iptables -w -L FAULTLINE -n >/dev/null 2>&1; then iptables -w -F FAULTLINE; fi');
 
+/** A part that Faultline added to the cluster for its faults, such as the proxy. Never killed or cut off. */
+async function helper(cluster: Cluster, name: string): Promise<Docker.Container> {
+  const container = await cluster.container(name);
+  const labels = (await container.inspect()).Config.Labels;
+  if (labels[runLabel] !== cluster.runId || labels[roleLabel] !== 'helper') {
+    throw new Error(`${name} is not a helper of this run`);
+  }
+  return container;
+}
+
+/** Fake the wall clock inside one container. The host's clock is never touched. */
+function skewClock(container: Docker.Container, params: Record<string, number>): Promise<void> {
+  const { offsetMs = 0, ratePercent = 100 } = params;
+  const offset = `${offsetMs < 0 ? '-' : '+'}${Math.abs(offsetMs) / 1000}`;
+  const spec = ratePercent === 100 ? offset : `${offset} x${ratePercent / 100}`;
+  // Renamed into place, so that no process ever reads half a file.
+  return mustExec(container, `echo '${spec}' > ${clockFile}.new && mv ${clockFile}.new ${clockFile}`);
+}
+
+const resetClock = (container: Docker.Container) => mustExec(container, `rm -f ${clockFile}`);
+
+async function toxiproxy(cluster: Cluster, path: string, body?: object): Promise<void> {
+  await helper(cluster, proxyService);
+  const port = await cluster.hostPort(proxyService, 8474);
+  const response = await fetch(`http://127.0.0.1:${port}${path}`, {
+    method: body ? 'POST' : 'DELETE',
+    ...(body && { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error(`the proxy answered ${response.status}: ${await response.text()}`);
+}
+
+async function slowDown(cluster: Cluster, target: string, params: Record<string, number>): Promise<void> {
+  const { latencyMs = 0, jitterMs = 0, kilobytesPerSec } = params;
+  for (const stream of ['upstream', 'downstream']) {
+    const add = (type: string, attributes: object) =>
+      toxiproxy(cluster, `/proxies/${target}/toxics`, {
+        name: `${type}-${stream}`,
+        type,
+        stream,
+        attributes,
+      });
+    // Half in each direction, so that a round trip takes `latencyMs` longer.
+    await add('latency', { latency: Math.round(latencyMs / 2), jitter: Math.round(jitterMs / 2) });
+    if (kilobytesPerSec) await add('bandwidth', { rate: kilobytesPerSec });
+  }
+}
+
+async function speedUp(cluster: Cluster, target: string): Promise<void> {
+  await helper(cluster, proxyService);
+  const port = await cluster.hostPort(proxyService, 8474);
+  const response = await fetch(`http://127.0.0.1:${port}/proxies/${target}/toxics`);
+  const toxics = (await response.json()) as { name: string }[];
+  for (const { name } of toxics) await toxiproxy(cluster, `/proxies/${target}/toxics/${name}`);
+}
+
+/** Bring every proxy back up and take all slowness away. */
+const clearProxy = (cluster: Cluster) => toxiproxy(cluster, '/reset', {});
+
+/** `dd` stops with an error once the disk is full, which is the point. */
+async function fillDisk(cluster: Cluster): Promise<void> {
+  const container = await helper(cluster, diskService);
+  await exec(container, ['dd', 'if=/dev/zero', `of=${fillFile}`, 'bs=64k']);
+  const { output } = await exec(container, ['sh', '-c', "df -k /data | awk 'END { print $4 }'"]);
+  // The database may free a little by itself in between.
+  if (!(Number(output) < 1024)) throw new Error(`the disk still has ${output.trim()} KB free`);
+}
+
+const freeDisk = async (cluster: Cluster) =>
+  mustExec(await helper(cluster, diskService), `rm -f ${fillFile}`);
+
+async function sql(container: Docker.Container, query: string): Promise<string> {
+  const { code, output } = await exec(container, ['psql', '-U', 'postgres', '-Atqc', query]);
+  if (code !== 0) throw new Error(`"${query}" failed: ${output.trim()}`);
+  return output.trim();
+}
+
+/** Kill the primary, promote the standby, and send clients there. */
+async function failOver(cluster: Cluster, names: readonly string[]): Promise<void> {
+  const nodes = await Promise.all(
+    names.map(async (name) => {
+      const container = await faultTarget(cluster, name);
+      return { name, container, standby: await sql(container, 'select pg_is_in_recovery()') };
+    }),
+  );
+  const primary = nodes.find((n) => n.standby === 'f');
+  const standby = nodes.find((n) => n.standby === 't');
+  if (!primary || !standby) throw new Error('there is no primary with a standby');
+  await kill(primary.container);
+  await sql(standby.container, 'select pg_promote()');
+  // Alone for now, so it must not wait for a standby before it confirms a commit.
+  await sql(standby.container, 'alter system reset synchronous_standby_names');
+  await sql(standby.container, 'select pg_reload_conf()');
+  const [proxied] = cluster.nodes.filter((n) => n.proxied);
+  const upstream = `${cluster.runId}-${standby.name}-1:5432`;
+  await toxiproxy(cluster, `/proxies/${proxied!.name}`, { upstream });
+}
+
+/** Bring the failed node back as a standby, and wait until the pair is in sync again. */
+async function rejoin(cluster: Cluster, names: readonly string[]): Promise<void> {
+  await each(cluster, names, startAndWait);
+  await until('the standby to be in sync', 60_000, async () => {
+    for (const name of names) {
+      const state = await sql(await faultTarget(cluster, name), 'select sync_state from pg_stat_replication');
+      if (state === 'sync' || state === 'quorum') return true;
+    }
+    return false;
+  });
+}
+
 const each = (cluster: Cluster, names: readonly string[], act: (c: Docker.Container) => Promise<unknown>) =>
   Promise.all(names.map(async (name) => act(await faultTarget(cluster, name))));
 
@@ -105,6 +217,21 @@ export async function apply(cluster: Cluster, event: FaultEvent): Promise<void> 
       // A clean shutdown. Use kill:db for a crash.
       await each(cluster, event.targets, (c) => c.stop({ t: 10 }));
       return;
+    case 'clock-skew':
+      await each(cluster, event.targets, (c) => skewClock(c, event.params ?? {}));
+      return;
+    case 'latency':
+      for (const name of event.targets) await slowDown(cluster, name, event.params ?? {});
+      return;
+    case 'drop-connections':
+      for (const name of event.targets) await toxiproxy(cluster, `/proxies/${name}`, { enabled: false });
+      return;
+    case 'disk-full':
+      await fillDisk(cluster);
+      return;
+    case 'failover':
+      await failOver(cluster, event.targets);
+      return;
   }
 }
 
@@ -120,11 +247,31 @@ export async function undo(cluster: Cluster, event: FaultEvent): Promise<void> {
     case 'partition':
       await each(cluster, event.targets, reconnect);
       return;
+    case 'clock-skew':
+      await each(cluster, event.targets, resetClock);
+      return;
+    case 'latency':
+      for (const name of event.targets) await speedUp(cluster, name);
+      return;
+    case 'drop-connections':
+      for (const name of event.targets) await toxiproxy(cluster, `/proxies/${name}`, { enabled: true });
+      return;
+    case 'disk-full':
+      await freeDisk(cluster);
+      // Most databases stop when they cannot write.
+      await each(cluster, event.targets, startAndWait);
+      return;
+    case 'failover':
+      await rejoin(cluster, event.targets);
+      return;
   }
 }
 
 /** Undo everything on every node, whatever state it is in. Safe to repeat. */
 export async function healAll(cluster: Cluster): Promise<void> {
+  const has = (name: string) => cluster.nodes.some((n) => n.name === name);
+  if (has(proxyService)) await clearProxy(cluster);
+  if (has(diskService)) await freeDisk(cluster);
   const names = cluster.nodes
     .filter((n) => faultableRoles.includes(n.role as FaultableRole))
     .map((n) => n.name);
@@ -132,6 +279,7 @@ export async function healAll(cluster: Cluster): Promise<void> {
     const info = await container.inspect();
     if (info.State.Running) {
       await resume(container);
+      if (info.Config.Env.some((e) => e.startsWith('FAKETIME_'))) await resetClock(container);
       const caps = (info.HostConfig.CapAdd ?? []) as string[];
       if (caps.some((c) => c.endsWith('NET_ADMIN'))) await reconnect(container);
     }

@@ -20,6 +20,7 @@ import { Cluster, type Node } from './cluster.ts';
 import { connect } from './docker.ts';
 import { ensureImage } from './images.ts';
 import { generateSchedule, Nemesis, parseFaults } from './nemesis/index.ts';
+import { watchPressure, type Pressure } from './pressure.ts';
 import { errorText, monoUs, repoRoot, sleep, until } from './util.ts';
 import { exportLedger } from './witness.ts';
 
@@ -62,6 +63,11 @@ export interface RunMeta {
   faultline: { commit: string; dirty: boolean };
   /** True if the system finished all its work before the drain timeout. */
   drained: boolean;
+  /**
+   * Share of the time under load in which some process on the host had to wait for
+   * CPU, disk or memory, in percent. Missing where the kernel does not measure it.
+   */
+  pressure?: Pressure;
   /** Anything that went wrong with the harness itself. Findings are suspect if this is not empty. */
   problems: string[];
 }
@@ -133,7 +139,8 @@ export async function run(
 
   const startedAt = new Date().toISOString();
   const topologies = options.topologies ?? [];
-  const cluster = new Cluster({ docker, adapter, runId, runDir: dir, image, topologies });
+  const faultTypes = new Set([...faults, ...(options.schedule ?? [])].map((f) => f.type));
+  const cluster = new Cluster({ docker, adapter, runId, runDir: dir, image, topologies, faultTypes });
   const problems: string[] = [];
   let saveLogs = true;
   try {
@@ -180,8 +187,10 @@ export async function run(
 
     say(`running ${kind} with ${schedule.length} faults`);
     const nemesis = new Nemesis(cluster);
+    const pressure = watchPressure();
     await control.startWorkload();
     await Promise.all([nemesis.run(schedule, signal), sleep(options.durationMs, signal)]);
+    const pressed = pressure();
     say('healing and draining');
     await nemesis.heal();
     problems.push(...nemesis.problems);
@@ -245,6 +254,7 @@ export async function run(
       },
       faultline: gitState(),
       drained,
+      ...(pressed && { pressure: pressed }),
       problems,
     };
     writeFileSync(join(dir, 'meta.json'), `${JSON.stringify(meta, null, 2)}\n`);

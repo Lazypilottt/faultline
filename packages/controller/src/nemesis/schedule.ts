@@ -11,6 +11,7 @@ import { parseDuration } from '../util.ts';
 
 export interface FaultSpec {
   type: FaultType;
+  /** Not used by `latency` and `drop-connections`, which act on the nodes behind the proxy. */
   role: FaultableRole;
   minMs: number;
   maxMs: number;
@@ -22,6 +23,11 @@ const defaults: Record<FaultType, [FaultableRole, number, number]> = {
   pause: ['worker', 5000, 15_000],
   partition: ['worker', 5000, 20_000],
   'restart-db': ['db', 0, 2000],
+  'clock-skew': ['worker', 10_000, 40_000],
+  latency: ['db', 5000, 30_000],
+  'drop-connections': ['db', 500, 5000],
+  'disk-full': ['db', 5000, 15_000],
+  failover: ['db', 3000, 10_000],
 };
 
 /** What each fault can be aimed at. */
@@ -30,6 +36,11 @@ const allowedRoles: Record<FaultType, readonly FaultableRole[]> = {
   pause: faultableRoles,
   partition: ['worker'],
   'restart-db': ['db'],
+  'clock-skew': ['worker'],
+  latency: ['db'],
+  'drop-connections': ['db'],
+  'disk-full': ['db'],
+  failover: ['db'],
 };
 
 /** Parse `kill,pause:server,partition@10s-30s`: type, optional role, optional length. */
@@ -62,6 +73,25 @@ export interface ScheduleOptions {
   nodes: readonly Node[];
 }
 
+/** How strong a fault is. */
+function strength(type: FaultType, rng: Rng): Record<string, number> | undefined {
+  if (type === 'clock-skew') {
+    const offsetMs = rng.int(2, 120) * 1000 * (rng.chance(0.5) ? 1 : -1);
+    // One in four clocks also runs up to 20% too fast.
+    return { offsetMs, ratePercent: rng.chance(0.25) ? rng.int(101, 120) : 100 };
+  }
+  if (type === 'latency') {
+    const latencyMs = rng.int(50, 1000);
+    return {
+      latencyMs,
+      jitterMs: rng.int(0, latencyMs),
+      // One in four connections is also narrow.
+      ...(rng.chance(0.25) && { kilobytesPerSec: rng.int(5, 100) }),
+    };
+  }
+  return undefined;
+}
+
 /** Time a node gets to recover before the next fault may hit it. */
 const settleMs = 2000;
 
@@ -84,8 +114,10 @@ export function generateSchedule(o: ScheduleOptions): FaultEvent[] {
   const rng = new Rng(o.seed, 'faults');
   const count = Math.max(1, Math.round((o.intensity * o.durationMs) / 60_000));
   const usable = o.faults.map((spec) => {
-    const names = o.nodes.filter((n) => n.role === spec.role).map((n) => n.name);
-    if (names.length === 0) throw new Error(`${spec.type}: this cluster has no "${spec.role}" node`);
+    const viaProxy = spec.type === 'latency' || spec.type === 'drop-connections';
+    const names = o.nodes.filter((n) => (viaProxy ? n.proxied : n.role === spec.role)).map((n) => n.name);
+    if (names.length === 0)
+      throw new Error(`${spec.type}: this cluster has no "${viaProxy ? 'proxied' : spec.role}" node`);
     return { spec, names };
   });
 
@@ -93,11 +125,16 @@ export function generateSchedule(o: ScheduleOptions): FaultEvent[] {
     // Take each fault type in turn before drawing at random, so a short run covers all of them.
     const { spec, names } = i < usable.length ? usable[i]! : rng.pick(usable);
     const durationMs = rng.int(spec.minMs, spec.maxMs);
-    const targets =
-      spec.type === 'partition'
-        ? rng.shuffle(names).slice(0, rng.int(1, Math.max(1, names.length - 1)))
-        : [rng.pick(names)];
-    return { type: spec.type, durationMs, targets: targets.sort(), at: rng.int(1000, o.durationMs) };
+    let targets: string[];
+    if (spec.type === 'partition') {
+      targets = rng.shuffle(names).slice(0, rng.int(1, Math.max(1, names.length - 1)));
+    } else if (spec.type === 'failover') {
+      // Which of the two is the primary depends on the failovers before this one.
+      targets = [...names];
+    } else targets = [rng.pick(names)];
+    const at = rng.int(1000, o.durationMs);
+    const params = strength(spec.type, rng);
+    return { type: spec.type, durationMs, targets: targets.sort(), at, ...(params && { params }) };
   }).sort((a, b) => a.at - b.at);
 
   const freeAt = new Map<string, number>();

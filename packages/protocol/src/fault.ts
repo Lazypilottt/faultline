@@ -1,6 +1,21 @@
 import { z } from 'zod';
 
-export const faultTypes = ['kill', 'pause', 'partition', 'restart-db'] as const;
+export const faultTypes = [
+  'kill',
+  'pause',
+  'partition',
+  'restart-db',
+  /** Wall clocks jump or drift. Monotonic clocks stay right, as on a real machine. */
+  'clock-skew',
+  /** Slow, jittery and sometimes narrow connections to the broker or database. */
+  'latency',
+  /** Every connection to the broker or database is cut, and new ones are refused. */
+  'drop-connections',
+  /** The disk of the broker or database fills up. */
+  'disk-full',
+  /** The primary database dies and its replica takes over. */
+  'failover',
+] as const;
 export const faultType = z.enum(faultTypes);
 export type FaultType = z.infer<typeof faultType>;
 
@@ -18,5 +33,7 @@ export const faultEvent = z.object({
   durationMs: z.number().int().nonnegative(),
   /** Node names. For a partition, the nodes cut off from everyone else. */
   targets: z.array(z.string()).min(1),
+  /** How strong the fault is, for types that have a strength. */
+  params: z.record(z.string(), z.number()).optional(),
 });
 export type FaultEvent = z.infer<typeof faultEvent>;

@@ -5,6 +5,7 @@ import { faultEvent, historyEvent, ledgerRow, parseJsonl } from '@faultline/prot
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { findAdapter } from './adapters.ts';
+import { overloadWarnings } from './pressure.ts';
 import { runsDir, type RunMeta, type RunResult } from './run.ts';
 import { repoRoot } from './util.ts';
 
@@ -14,7 +15,7 @@ export function readGuarantees(path: string): Guarantees {
   return parsed.data;
 }
 
-function guaranteesFor(system: string): Guarantees | undefined {
+export function guaranteesFor(system: string): Guarantees | undefined {
   // The positive controls share one file.
   const name = findAdapter(system).control ? 'controls' : system;
   const path = join(repoRoot, 'guarantees', `${name}.yaml`);
@@ -55,7 +56,10 @@ export function checkRun(run: SavedRun): Report {
     options: meta.workload.options,
     faults: run.faults,
   });
-  report.warnings.push(...meta.problems.map((p) => `harness problem: ${p}`));
+  report.warnings.push(
+    ...meta.problems.map((p) => `harness problem: ${p}`),
+    ...overloadWarnings(meta.pressure),
+  );
   writeFileSync(join(run.dir, 'findings.json'), `${JSON.stringify(report, null, 2)}\n`);
   return report;
 }

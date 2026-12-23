@@ -41,7 +41,12 @@ services:
       - -c
       - tcp_keepalives_count=3
     environment: { POSTGRES_PASSWORD: postgres }
-    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: db }
+    # Faults that need to know find the port and the data directory here.
+    labels:
+      faultline.run: '${FAULTLINE_RUN_ID}'
+      faultline.role: db
+      faultline.port: '5432'
+      faultline.data: /var/lib/postgresql/data
     networks: [system]
     healthcheck:
       test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
@@ -53,7 +58,11 @@ services:
     image: redis:7-alpine
     init: true
     command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
-    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: db }
+    labels:
+      faultline.run: '${FAULTLINE_RUN_ID}'
+      faultline.role: db
+      faultline.port: '6379'
+      faultline.data: /data
     networks: [system]
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']

@@ -2,9 +2,11 @@ import { createWriteStream, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import type { FaultType } from '@faultline/protocol';
 import type Docker from 'dockerode';
 import type { Adapter } from './adapters.ts';
 import { byRun, demux, roleLabel, runLabel, serviceLabel, sweep } from './docker.ts';
+import { frontServices, overlaysFor, proxyService } from './overlays.ts';
 import { errorText, repoRoot, sh } from './util.ts';
 
 export const roles = ['worker', 'server', 'db', 'control', 'witness', 'helper'] as const;
@@ -13,9 +15,13 @@ export type Role = (typeof roles)[number];
 export interface Node {
   name: string;
   role: Role;
+  /** Workers reach this node through the proxy, so its connections can be slowed down or cut. */
+  proxied?: boolean;
 }
 
 interface ComposeService {
+  image?: string;
+  command?: string[] | null;
   labels?: Record<string, string>;
   networks?: Record<string, unknown>;
   network_mode?: string;
@@ -92,12 +98,14 @@ export interface ClusterOptions {
   image: string;
   /** Names of topology overlays from the adapter's manifest. */
   topologies?: readonly string[];
+  /** Some faults need extra parts in the cluster, such as a proxy or a small disk. */
+  faultTypes?: ReadonlySet<FaultType>;
   env?: Record<string, string>;
 }
 
 export class Cluster {
   readonly #o: ClusterOptions;
-  readonly #files: string[];
+  #files: string[];
   nodes: Node[] = [];
 
   constructor(options: ClusterOptions) {
@@ -149,11 +157,23 @@ export class Cluster {
 
   /** Read the cluster definition and check it is safe. Starts nothing. */
   async plan(): Promise<Node[]> {
-    const config = JSON.parse(await this.#compose(['config', '--format', 'json'])) as ComposeConfig;
+    const read = async () => JSON.parse(await this.#compose(['config', '--format', 'json'])) as ComposeConfig;
+    let config = await read();
+    const overlays = overlaysFor(this.#o.faultTypes ?? new Set(), config, this.runId, this.#o.runDir);
+    const fronts = new Set(frontServices(config).map((f) => f.name));
+    if (overlays.length > 0) {
+      this.#files = [...this.#files, ...overlays];
+      config = await read();
+    }
+    const hasProxy = proxyService in config.services;
     const problems = clusterProblems(config, this.runId, this.#o.runDir);
     if (problems.length > 0) throw new Error(`unsafe cluster definition:\n  ${problems.join('\n  ')}`);
     this.nodes = Object.entries(config.services)
-      .map(([name, s]) => ({ name, role: s.labels![roleLabel] as Role }))
+      .map(([name, s]) => ({
+        name,
+        role: s.labels![roleLabel] as Role,
+        ...(hasProxy && fronts.has(name) && { proxied: true }),
+      }))
       .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
     return this.nodes;
   }

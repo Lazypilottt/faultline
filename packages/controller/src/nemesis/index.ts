@@ -21,7 +21,8 @@ export class Nemesis {
   }
 
   async #act(event: FaultEvent, action: 'apply' | 'undo'): Promise<boolean> {
-    const data = { action, type: event.type, targets: event.targets, durationMs: event.durationMs };
+    const { type, targets, durationMs, params } = event;
+    const data = { action, type, targets, durationMs, ...(params && { params }) };
     this.#record({ op: 'fault', phase: 'invoke', id: event.id, data });
     try {
       await (action === 'apply' ? apply : undo)(this.#cluster, event);
