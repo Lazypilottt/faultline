@@ -1,0 +1,4 @@
+system: bullmq
+title: BullMQ
+workloads: [jobs]
+compose: compose.yaml

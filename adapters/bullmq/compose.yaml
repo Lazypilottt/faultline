@@ -1,0 +1,24 @@
+# Paths here are relative to clusters/, the project directory of every run.
+services:
+  # Append-only file and `noeviction`, as "Going to production" asks for.
+  redis:
+    extends: { file: templates.yaml, service: redis }
+
+  control:
+    extends: { file: templates.yaml, service: control }
+    environment: &env
+      REDIS_HOST: redis
+    depends_on:
+      redis: { condition: service_healthy }
+
+  worker-1: &worker
+    extends: { file: templates.yaml, service: worker }
+    environment: { <<: *env, FAULTLINE_NODE: worker-1 }
+    depends_on:
+      redis: { condition: service_healthy }
+  worker-2:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-2 }
+  worker-3:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-3 }

@@ -1,0 +1,13 @@
+{
+  "name": "@faultline/adapter-bullmq",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@faultline/adapter-kit": "workspace:*",
+    "@faultline/protocol": "workspace:*",
+    "bullmq": "6.9.0",
+    "ioredis": "^5.0.0"
+  }
+}

@@ -1,0 +1,4 @@
+system: pg-boss
+title: pg-boss
+workloads: [jobs]
+compose: compose.yaml

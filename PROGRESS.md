@@ -40,6 +40,26 @@
 - **Results, 10 seeds each, 30 s per run:** `ack-first-queue` was caught by `no_lost_work` on 10 of 10 runs (median 25 lost jobs). `no-lock-queue` was caught by `at_most_n_runs` on 10 of 10 runs (median 278 duplicates). Echo showed no violations.
 - **Nemesis review:** one problem found and fixed. `faultline cleanup --run ""` would have removed every run's containers.
 
+## 7. Guarantee registry
+
+- **Built:** guarantee files for BullMQ and pg-boss, with claims, allowances and ambiguities. `faultline quotes` downloads each documentation page at the recorded commit and checks that the quote is really there. The unit tests validate every file, so CI does too.
+- **Results:** all quotes confirmed. Links point at the rendered pages; the check runs against their source files on GitHub, because the documentation hosts are not reachable from the build machine.
+- **Ambiguities recorded:** whether the global concurrency limits of BullMQ and pg-boss cover workers that lost contact but are still running. The lenient reading is used.
+
+## 8. BullMQ adapter
+
+- **Setup:** BullMQ 6.9.0 on Redis 7 with AOF and `noeviction`, three workers, default lock and stall settings.
+- **Conformance:** passes.
+- **Smoke runs, seed 42, 2 minutes each:** kill, pause for 35 to 45 s, partition for 20 to 45 s, Redis restart. No violations.
+- **Triage:** under a partition, 3 of 1,084 jobs were attempted 5 times with a maximum of 4. _Documented behaviour._ The cut-off worker could not report the failed attempt, so BullMQ repeated it under the same number after the job stalled. The first version of the claim counted this as a violation, which was too strict, and has been corrected.
+
+## 9. pg-boss adapter
+
+- **Setup:** pg-boss 12.43.0 on PostgreSQL 16, three workers, heartbeat of 30 s as recommended for quick tasks, default monitoring intervals.
+- **Conformance:** passes.
+- **Smoke runs, seed 42, 2 minutes each:** the same four fault mixes. No violations.
+- **Triage:** 13 of 965 jobs completed twice around database restarts, and 1 of 1,082 under a partition. _Documented behaviour_: pg-boss promises at-least-once delivery.
+
 ## Needs you
 
 - Create the GitHub repository and push, so CI runs.
