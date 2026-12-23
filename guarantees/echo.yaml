@@ -8,6 +8,14 @@ claims:
       An enqueued job is run to completion at least once, or is marked failed after its last allowed attempt.
     url: adapters/echo/README.md
     retrieved: 2026-12-22
+  - id: workflows-at-least-once
+    property: workflow_completes
+    quote: >-
+      An enqueued job is run to completion at least once, or is marked failed after its last allowed attempt.
+    url: adapters/echo/README.md
+    retrieved: 2026-12-23
+    conditions:
+      note: A workflow is one job.
   - id: retry-limit
     property: retry_bound
     quote: >-
@@ -27,6 +35,16 @@ claims:
     url: adapters/echo/README.md
     retrieved: 2026-12-22
 allowances:
+  - property: step_not_rerun
+    quote: >-
+      A workflow is one job. If it is interrupted, all of its steps run again, also those that were finished.
+    url: adapters/echo/README.md
+    retrieved: 2026-12-23
+  - property: activity_runs
+    quote: >-
+      A workflow is one job. If it is interrupted, all of its steps run again, also those that were finished.
+    url: adapters/echo/README.md
+    retrieved: 2026-12-23
   - property: retry_bound
     quote: A job may run more than once if a worker loses its database connection while running it.
     url: adapters/echo/README.md
