@@ -13,7 +13,7 @@ import {
 import { findAdapter, listAdapters } from './adapters.ts';
 import { checkRun, describeReport, loadRun, readGuarantees } from './check.ts';
 import { conformanceProblems } from './conformance.ts';
-import { runControls } from './controls.ts';
+import { pool, runControls } from './controls.ts';
 import { connect, sweep } from './docker.ts';
 import { checkQuotes, fetchText } from './quotes.ts';
 import {
@@ -252,10 +252,17 @@ program
       if (problems.length > 0) process.exitCode = 1;
     };
     const checks = findAdapter(flags.system).workloads.flatMap((w) =>
-      w === 'agents' ? agentStyles.map((style) => check(w, style)) : [check(w)],
+      w === 'agents' ? agentStyles.map((style) => () => check(w, style)) : [() => check(w)],
     );
-    const outcomes = await Promise.allSettled(checks);
-    for (const o of outcomes) if (o.status === 'rejected') throw o.reason;
+    // Not all at once: on an overloaded machine, a healthy system looks broken.
+    const outcomes = await pool(checks, 2, (start) =>
+      start().then(
+        () => undefined,
+        (error: unknown) => errorText(error),
+      ),
+    );
+    const failed = outcomes.filter((o) => o !== undefined);
+    if (failed.length > 0) throw new Error(failed.join('; '));
   });
 
 program

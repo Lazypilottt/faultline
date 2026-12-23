@@ -36,7 +36,9 @@ services:
     environment: { <<: *adapter_env, FAULTLINE_NODE: mocks }
     healthcheck:
       test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:8090/health').catch(() => process.exit(1))"]
-      interval: 1s
+      interval: 30s
+      start_period: 3m
+      start_interval: 1s
       timeout: 3s
       retries: 60
 
@@ -65,7 +67,9 @@ services:
     networks: [system]
     healthcheck:
       test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
-      interval: 1s
+      interval: 30s
+      start_period: 3m
+      start_interval: 1s
       timeout: 3s
       retries: 60
 
@@ -81,6 +85,8 @@ services:
     networks: [system]
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
-      interval: 1s
+      interval: 30s
+      start_period: 3m
+      start_interval: 1s
       timeout: 3s
       retries: 60

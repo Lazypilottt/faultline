@@ -20,6 +20,8 @@ services:
     healthcheck:
       # Over TCP, because the init phase already answers on the Unix socket.
       test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
-      interval: 1s
+      interval: 30s
+      start_period: 3m
+      start_interval: 1s
       timeout: 3s
       retries: 60

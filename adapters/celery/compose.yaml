@@ -13,7 +13,9 @@ services:
     healthcheck:
       # Not rabbitmq-diagnostics: run as root, it may create the cookie file before the server can.
       test: ['CMD', 'nc', '-z', '127.0.0.1', '5672']
-      interval: 1s
+      interval: 30s
+      start_period: 3m
+      start_interval: 1s
       timeout: 3s
       retries: 60
 

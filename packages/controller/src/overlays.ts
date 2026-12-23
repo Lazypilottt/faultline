@@ -91,7 +91,9 @@ function proxy(
         volumes: [`${join(runDir, 'toxiproxy.json')}:/toxiproxy.json:ro`],
         healthcheck: {
           test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8474/version'],
-          interval: '1s',
+          interval: '30s',
+          start_period: '3m',
+          start_interval: '1s',
           timeout: '3s',
           retries: 60,
         },
@@ -197,12 +199,16 @@ export async function supervisorOverlay(
   for (const name of names) {
     const { image = '', entrypoint, command } = config.services[name]!;
     const builtIn = await imageCommand(image);
-    // As in Docker, an entrypoint of its own makes the image's command void.
-    const full = [...(entrypoint ?? builtIn.entrypoint), ...(command ?? (entrypoint ? [] : builtIn.command))];
+    // Compose replaces `$` in what it reads. Its own output has that escaped already, an image's command has not.
+    const escaped = (words: readonly string[]) => words.map((word) => word.replaceAll('$', '$$$$'));
     services[name] = {
       init: false,
       entrypoint: [superviseScript],
-      command: full.map((word) => word.replaceAll('$', '$$$$')),
+      command: [
+        ...(entrypoint ?? escaped(builtIn.entrypoint)),
+        // As in Docker, an entrypoint of its own makes the image's command void.
+        ...(command ?? (entrypoint ? [] : escaped(builtIn.command))),
+      ],
       volumes: [`./supervise.sh:${superviseScript}:ro`],
     };
   }

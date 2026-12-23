@@ -20,7 +20,9 @@ services:
       db: { condition: service_healthy }
     healthcheck:
       test: ['CMD-SHELL', 'temporal operator namespace describe default --address "$$(hostname)":7233']
-      interval: 2s
+      interval: 30s
+      start_period: 3m
+      start_interval: 1s
       timeout: 5s
       retries: 60
 
