@@ -1,0 +1,53 @@
+# Temporal with the TypeScript SDK. Read from docs.temporal.io.
+# The version range is that of the SDK.
+system: temporal
+versions: '^1.0.0'
+claims:
+  - id: runs-to-completion
+    property: workflow_completes
+    quote: >-
+      A Workflow Execution is durable because it executes a Temporal Workflow Definition (also called
+      a Temporal Workflow Function), your application code, effectively once and to completion
+    url: https://docs.temporal.io/workflow-execution
+    source: https://github.com/temporalio/documentation/blob/1fbe8730129c7f8f7b46c93de39cb1f85cbcd442/docs/encyclopedia/workflow/workflow-execution/workflow-execution.mdx
+    retrieved: 2026-12-22
+  - id: completed-activities-not-replayed
+    property: step_not_rerun
+    quote: >-
+      By design, completed Activities will not re-execute as part of a Workflow Replay.
+    url: https://docs.temporal.io/activity-definition
+    source: https://github.com/temporalio/documentation/blob/1fbe8730129c7f8f7b46c93de39cb1f85cbcd442/docs/encyclopedia/activities/activity-definition.mdx
+    retrieved: 2026-12-22
+  - id: unique-workflow-id
+    property: workflow_dedup
+    quote: >-
+      Temporal guarantees that only one Workflow Execution with a given Workflow Id can be in an Open
+      state at any given time.
+    url: https://docs.temporal.io/workflow-execution/workflowid-runid
+    source: https://github.com/temporalio/documentation/blob/1fbe8730129c7f8f7b46c93de39cb1f85cbcd442/docs/encyclopedia/workflow/workflow-execution/workflowid-runid.mdx
+    retrieved: 2026-12-22
+  - id: reject-duplicate
+    property: workflow_dedup
+    quote: >-
+      The Workflow Execution cannot exist if a previous Workflow Execution has the same Workflow Id,
+      regardless of the Closed status.
+    url: https://docs.temporal.io/workflow-execution/workflowid-runid
+    source: https://github.com/temporalio/documentation/blob/1fbe8730129c7f8f7b46c93de39cb1f85cbcd442/docs/encyclopedia/workflow/workflow-execution/workflowid-runid.mdx
+    retrieved: 2026-12-23
+    conditions:
+      note: The adapter starts every workflow with the Reject Duplicate reuse policy.
+allowances:
+  - property: activity_runs
+    quote: >-
+      Because Activities may be retried, these functions may be executed more than once.
+    url: https://docs.temporal.io/activity-definition
+    source: https://github.com/temporalio/documentation/blob/1fbe8730129c7f8f7b46c93de39cb1f85cbcd442/docs/encyclopedia/activities/activity-definition.mdx
+    retrieved: 2026-12-22
+  - property: step_not_rerun
+    quote: >-
+      The Activity function completes successfully, but the Worker crashes just before it notifies the
+      Temporal Service. In this case, the Event History won't reflect the successful completion of the
+      Task, so the Activity will be retried.
+    url: https://docs.temporal.io/activity-definition
+    source: https://github.com/temporalio/documentation/blob/1fbe8730129c7f8f7b46c93de39cb1f85cbcd442/docs/encyclopedia/activities/activity-definition.mdx
+    retrieved: 2026-12-22

@@ -1,0 +1,44 @@
+# Paths here are relative to clusters/, the project directory of every run.
+services:
+  db:
+    extends: { file: templates.yaml, service: postgres }
+
+  # One server process that runs all four Temporal services. The image creates
+  # the schema and the `default` namespace when it starts.
+  temporal:
+    image: temporalio/auto-setup:1.29
+    init: true
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: server, faultline.port: '7233' }
+    networks: [system]
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_SEEDS: db
+      POSTGRES_USER: postgres
+      POSTGRES_PWD: postgres
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD-SHELL', 'temporal operator namespace describe default --address "$$(hostname)":7233']
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  control:
+    extends: { file: templates.yaml, service: control }
+    environment: &env
+      TEMPORAL_ADDRESS: temporal:7233
+    depends_on:
+      temporal: { condition: service_healthy }
+
+  worker-1: &worker
+    extends: { file: templates.yaml, service: worker }
+    environment: { <<: *env, FAULTLINE_NODE: worker-1 }
+    depends_on:
+      temporal: { condition: service_healthy }
+  worker-2:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-2 }
+  worker-3:
+    <<: *worker
+    environment: { <<: *env, FAULTLINE_NODE: worker-3 }

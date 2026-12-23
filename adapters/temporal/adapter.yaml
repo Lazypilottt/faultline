@@ -1,0 +1,4 @@
+system: temporal
+title: Temporal
+workloads: [workflows]
+compose: compose.yaml
