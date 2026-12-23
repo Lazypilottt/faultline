@@ -87,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: docker build --tag my-app .
-      - uses: OWNER/faultline@v1
+      - uses: Lazypilottt/faultline@v1.0.0
         with:
           config: faultline.ci.yaml
 ```
