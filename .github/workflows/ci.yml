@@ -19,4 +19,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - uses: astral-sh/setup-uv@v7
-      - run: uvx ruff check && uvx ruff format --check
+      - run: uv sync --locked
+        working-directory: adapters/celery
+      - run: uv run ruff check ../.. && uv run ruff format --check ../..
+        working-directory: adapters/celery
+      - run: uv run mypy
+        working-directory: adapters/celery
+      - run: uv run pytest
+        working-directory: adapters/celery

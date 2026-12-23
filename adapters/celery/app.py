@@ -1,4 +1,5 @@
 import os
+from typing import Any
 
 from celery import Celery, Task
 
@@ -27,8 +28,8 @@ app.conf.update(
 )
 
 
-@app.task(bind=True, name="job")
-def job(self: Task, spec: dict) -> None:
+@app.task(bind=True, name="job")  # type: ignore[untyped-decorator]  # Celery has no types.
+def job(self: Task, spec: dict[str, Any]) -> None:
     try:
         run_job(spec, self.request.retries + 1)
     except Exception as error:

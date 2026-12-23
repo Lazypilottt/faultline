@@ -1,0 +1,28 @@
+[project]
+name = "faultline-celery"
+version = "0.2.0"
+requires-python = ">=3.12"
+dependencies = ["celery[redis]==5.7.0", "psycopg[binary]==3.2.13"]
+
+[dependency-groups]
+dev = ["mypy", "pytest", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../kit/python"]
+testpaths = ["../kit/python/tests"]
+
+[tool.mypy]
+strict = true
+mypy_path = "../kit/python"
+files = [".", "../kit/python/faultline_kit"]
+exclude = [".venv"]
+
+[[tool.mypy.overrides]]
+module = ["celery.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+extend = "../../ruff.toml"

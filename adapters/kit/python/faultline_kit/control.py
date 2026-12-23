@@ -137,8 +137,7 @@ class _Control:
         return {"ok": True}
 
 
-def serve_control(adapter: ControlAdapter) -> None:
-    """Serve the control protocol. Handles pacing, history and draining for the adapter."""
+def make_server(adapter: ControlAdapter, address: tuple[str, int]) -> ThreadingHTTPServer:
     control = _Control(adapter)
     operations = {
         "/capabilities": control.capabilities,
@@ -171,5 +170,11 @@ def serve_control(adapter: ControlAdapter) -> None:
         def log_message(self, *_: Any) -> None:
             pass
 
+    return ThreadingHTTPServer(address, Handler)
+
+
+def serve_control(adapter: ControlAdapter) -> None:
+    """Serve the control protocol. Handles pacing, history and draining for the adapter."""
+    server = make_server(adapter, ("0.0.0.0", 8080))
     print("control endpoint ready", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+    server.serve_forever()
