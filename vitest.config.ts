@@ -6,7 +6,7 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['packages/*/test/**/*.test.ts', 'adapters/*/test/**/*.test.ts'],
+          include: ['{packages,adapters}/*/test/**/*.test.ts', 'site/test/**/*.test.ts'],
           exclude: ['**/*.docker.test.ts', '**/node_modules/**'],
           testTimeout: 60_000,
         },

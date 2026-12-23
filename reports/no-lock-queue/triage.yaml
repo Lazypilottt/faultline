@@ -1,0 +1,5 @@
+findings:
+  at_most_n_runs/duplicate:
+    class: planted bug
+    note: >-
+      Workers pick a job without locking it, so two of them can run the same one.

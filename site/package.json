@@ -3,5 +3,24 @@
   "version": "0.2.0",
   "private": true,
   "license": "Apache-2.0",
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@faultline/checkers": "workspace:*",
+    "@faultline/protocol": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "marked": "^18.4.4",
+    "vite": "^8.4.5",
+    "yaml": "^2.9.1"
+  }
 }

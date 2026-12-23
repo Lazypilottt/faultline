@@ -1,0 +1,34 @@
+# Builds the site from what is committed in `reports/` and puts it on GitHub Pages.
+# It needs Settings > Pages > Source to be "GitHub Actions".
+name: Site
+on:
+  push:
+    branches: [main]
+    paths: [site/**, reports/**, guarantees/**, docs/methodology.md, .github/workflows/site.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm site:build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

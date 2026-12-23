@@ -13,9 +13,11 @@
     "faultline": "tsx packages/controller/src/cli.ts",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p site --noEmit",
     "test": "vitest run --project unit",
-    "test:docker": "vitest run --project docker"
+    "test:docker": "vitest run --project docker",
+    "site:dev": "pnpm --filter=@faultline/site dev",
+    "site:build": "pnpm --filter=@faultline/site build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

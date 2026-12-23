@@ -1,0 +1,5 @@
+findings:
+  no_lost_work/lost:
+    class: planted bug
+    note: >-
+      The queue acknowledges a job before running it. If the worker dies in between, the job is gone.

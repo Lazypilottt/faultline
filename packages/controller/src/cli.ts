@@ -16,6 +16,7 @@ import { addToJobSummary, ci, ciSummary, readCiConfig } from './ci.ts';
 import { conformanceProblems } from './conformance.ts';
 import { pool, runControls } from './controls.ts';
 import { connect, sweep } from './docker.ts';
+import { publish } from './publish.ts';
 import { checkQuotes, fetchText } from './quotes.ts';
 import {
   defaultReproducerPath,
@@ -275,6 +276,21 @@ program
     console.log(`${path} (${runs} runs)`);
     for (const c of confidential) console.log(`kept out of the draft: ${c.finding}, see ${c.path}`);
     for (const key of untriaged) console.log(`not triaged yet: ${key}`);
+  });
+
+program
+  .command('publish')
+  .description(
+    "write a system's report and selected histories for the public site, once its draft is approved",
+  )
+  .requiredOption('--system <name>', 'the system to publish')
+  .option('--out <dir>', 'where to write', join(repoRoot, 'reports'))
+  .action((flags: { system: string; out: string }) => {
+    const { dir, summary } = publish(flags.system, resolve(flags.out));
+    const hidden = summary.results.filter((r) => r.state === 'disclosure').length;
+    console.log(`${dir}: ${summary.runs} runs, ${summary.histories.length} histories`);
+    if (hidden > 0) console.log(`${hidden} properties are shown as under disclosure`);
+    console.log('Nothing is public until you commit and push it.');
   });
 
 program

@@ -82,7 +82,10 @@ export interface RunContext {
 }
 
 /** Why a claim does not apply to a run, or undefined if it does. */
-export function whyNot(c: Claim, run: RunContext): string | undefined {
+export function whyNot(
+  c: Claim,
+  run: Pick<RunContext, 'workload' | 'options' | 'faults'>,
+): string | undefined {
   const { workload, options = [], withoutFaults, notUnder = [] } = c.conditions;
   // Agent runs are workflows too.
   const kind = run.workload === 'agents' ? 'workflows' : run.workload;

@@ -1,0 +1,5 @@
+findings:
+  at_most_n_runs/duplicate:
+    class: documented behaviour
+    note: >-
+      The worker died, or was cut off, between finishing the job and marking it as done.

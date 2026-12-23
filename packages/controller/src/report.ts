@@ -3,10 +3,12 @@ import { join, relative } from 'node:path';
 import {
   properties,
   propertyNames,
+  whyNot,
   type Anomaly,
   type Evidence,
   type Finding,
   type Guarantees,
+  type Property,
   type Report,
 } from '@faultline/checkers';
 import { agentStyles, type FaultEvent, type HistoryEvent } from '@faultline/protocol';
@@ -23,6 +25,8 @@ export const triageClasses = [
   'documented behaviour',
   'misconfiguration',
   'suspected violation',
+  // Only for the positive controls, which are Faultline's own.
+  'planted bug',
 ] as const;
 
 /** `reports/<system>/triage.yaml`: what a person concluded about each finding. */
@@ -31,6 +35,8 @@ export const triage = z.strictObject({
     .record(z.string(), z.strictObject({ class: z.enum(triageClasses), note: z.string() }))
     .default({}),
   recommendations: z.array(z.string()).default([]),
+  /** What the maintainers want readers to know, in their own words. */
+  response: z.string().optional(),
 });
 export type Triage = z.infer<typeof triage>;
 
@@ -80,7 +86,8 @@ export const mixOf = (faults: readonly FaultEvent[]) =>
 export const isConfidential = (f: Pick<Finding, 'property' | 'category' | 'kind'>, t: Triage) => {
   const verdict = t.findings[findingKey(f)]?.class;
   if (verdict === 'suspected violation') return true;
-  return f.kind === 'violation' && verdict !== 'harness bug' && verdict !== 'misconfiguration';
+  const explained = verdict === 'harness bug' || verdict === 'misconfiguration' || verdict === 'planted bug';
+  return f.kind === 'violation' && !explained;
 };
 
 /** What the mock APIs saw happen, in words. */
@@ -145,7 +152,7 @@ const addUp = (stats: readonly unknown[]) => {
   return total;
 };
 
-function groupFindings(runs: readonly ReportRun[]) {
+export function findingGroups(runs: readonly ReportRun[]) {
   const groups = new Map<string, { run: ReportRun; finding: Finding }[]>();
   for (const run of runs) {
     for (const finding of run.report.findings) {
@@ -239,21 +246,57 @@ function volumeSection({ runs, excluded }: ReportInput): string {
   ].join('\n\n');
 }
 
-function resultsSection({ runs, guarantees, triage: t }: ReportInput): string {
-  const rows = propertyNames.flatMap((property) => {
+export interface Assessment {
+  property: Property;
+  checked: number;
+  /**
+   * - `held`: some runs were about a claim, and none of them broke it
+   * - `measured`: no claim covers what was measured
+   * - `disclosure`: the maintainers are looking at it
+   * - `explained`: a claim was broken, but by the harness or the setup
+   */
+  state: 'held' | 'measured' | 'disclosure' | 'explained';
+  /** Anomalies that no claim rules out. */
+  expected: number;
+}
+
+/** What all the runs together say about each property. */
+export function assess({ runs, guarantees, triage: t }: Pick<ReportInput, 'runs' | 'guarantees' | 'triage'>) {
+  return propertyNames.flatMap((property): Assessment[] => {
     const checked = sum(runs.map((r) => r.report.checks.find((c) => c.property === property)?.checked ?? 0));
     if (checked === 0) return [];
     const found = runs.flatMap((r) => r.report.findings.filter((f) => f.property === property));
-    const claimed = guarantees?.claims.some((c) => c.property === property);
-    let verdict = claimed ? 'held in every run' : 'measured only, no claim';
-    if (found.some((f) => isConfidential(f, t))) verdict = '**under disclosure**';
-    else if (found.some((f) => f.kind === 'violation')) verdict = 'see findings';
-    const measured = sum(found.filter((f) => !isConfidential(f, t)).map((f) => f.count));
-    return [
-      [properties[property], checked.toLocaleString('en'), verdict, measured, percent(measured, checked)],
-    ];
+    const tested = guarantees?.claims.some(
+      (c) =>
+        c.property === property &&
+        runs.some(
+          ({ meta, faults }) => !whyNot(c, { ...meta.workload, workload: meta.workload.kind, faults }),
+        ),
+    );
+    let state: Assessment['state'] = tested ? 'held' : 'measured';
+    if (found.some((f) => isConfidential(f, t))) state = 'disclosure';
+    else if (found.some((f) => f.kind === 'violation')) state = 'explained';
+    const expected = state === 'disclosure' ? 0 : sum(found.map((f) => f.count));
+    return [{ property, checked, state, expected }];
   });
-  return table(['Property', 'Items checked', 'Result', 'Expected anomalies', 'Rate'], rows);
+}
+
+function resultsSection(input: ReportInput): string {
+  const verdicts = {
+    held: 'held in every run',
+    measured: 'measured only, no claim about these runs',
+    disclosure: '**under disclosure**',
+    explained: 'see findings',
+  };
+  return table(
+    ['Property', 'Items checked', 'Result', 'Expected anomalies', 'Rate'],
+    assess(input).map(({ property, checked, state, expected }) => [
+      properties[property],
+      checked.toLocaleString('en'),
+      verdicts[state],
+      ...(state === 'disclosure' ? ['–', '–'] : [expected, percent(expected, checked)]),
+    ]),
+  );
 }
 
 function distributionsSection({ runs, triage: t }: ReportInput): string {
@@ -359,7 +402,7 @@ function agentsSection({ runs, guarantees }: ReportInput): string | undefined {
 
 function findingsSection(input: ReportInput): string {
   const parts: string[] = [];
-  for (const [key, found] of groupFindings(input.runs)) {
+  for (const [key, found] of findingGroups(input.runs)) {
     if (found.some(({ finding }) => isConfidential(finding, input.triage))) {
       parts.push(`### Under disclosure\n\nOne finding is being discussed with the maintainers.`);
       continue;
@@ -400,16 +443,16 @@ function findingsSection(input: ReportInput): string {
   return parts.join('\n\n') || 'No anomalies of any kind.';
 }
 
-export function buildReport(input: ReportInput): string {
+export function buildReport(input: ReportInput, { draft = true } = {}): string {
   const [first] = input.runs;
   if (!first) throw new Error(`there are no usable runs of ${input.system}`);
   const commits = uniq(input.runs.map((r) => r.meta.faultline.commit.slice(0, 12)));
   const recommendations = input.triage.recommendations.map((r) => `- ${r}`).join('\n');
   const agents = agentsSection(input);
-  return `# ${input.title}: draft report
-
-> **Draft, not published.** The maintainers have not seen this yet. Do not share it.
-
+  const { response } = input.triage;
+  const banner = '\n> **Draft, not published.** The maintainers have not seen this yet. Do not share it.\n';
+  return `# ${input.title}: ${draft ? 'draft report' : 'report'}
+${draft ? banner : ''}${response ? `\n## Response from the maintainers\n\n${response}\n` : ''}
 ## Setup
 
 ${setupSection(input)}
@@ -491,29 +534,33 @@ export interface WrittenReport {
   untriaged: string[];
 }
 
-/** Write `reports/<system>/draft.md`, and a private file for every finding that must stay private. */
-export function writeReport(system: string): WrittenReport {
+export function loadReportInput(system: string): ReportInput {
   const adapter = findAdapter(system);
-  const input: ReportInput = {
+  return {
     title: adapter.title,
     system: adapter.system,
     ...loadReportRuns(adapter.system),
     guarantees: guaranteesFor(adapter.system),
     triage: readTriage(adapter.system),
   };
-  const dir = join(repoRoot, 'reports', adapter.system);
+}
+
+/** Write `reports/<system>/draft.md`, and a private file for every finding that must stay private. */
+export function writeReport(system: string): WrittenReport {
+  const input = loadReportInput(system);
+  const dir = join(repoRoot, 'reports', input.system);
   mkdirSync(dir, { recursive: true });
   const path = join(dir, 'draft.md');
   writeFileSync(path, buildReport(input));
 
   const confidential: WrittenReport['confidential'] = [];
   const untriaged: string[] = [];
-  for (const [key, found] of groupFindings(input.runs)) {
+  for (const [key, found] of findingGroups(input.runs)) {
     if (!input.triage.findings[key]) untriaged.push(key);
     if (!found.some(({ finding }) => isConfidential(finding, input.triage))) continue;
     const privateDir = join(repoRoot, 'private', 'disclosures');
     mkdirSync(privateDir, { recursive: true });
-    const file = join(privateDir, `${adapter.system}-${key.replace('/', '-')}.md`);
+    const file = join(privateDir, `${input.system}-${key.replace('/', '-')}.md`);
     // Never overwrite: a person may have edited it.
     if (!existsSync(file)) writeFileSync(file, disclosure(input, key, found));
     confidential.push({ finding: key, path: relative(repoRoot, file) });
