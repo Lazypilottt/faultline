@@ -2,7 +2,7 @@ import { createWriteStream, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import type { FaultType } from '@faultline/protocol';
+import type { FaultType, WorkloadKind } from '@faultline/protocol';
 import type Docker from 'dockerode';
 import type { Adapter } from './adapters.ts';
 import { byRun, demux, roleLabel, runLabel, serviceLabel, sweep } from './docker.ts';
@@ -100,6 +100,7 @@ export interface ClusterOptions {
   topologies?: readonly string[];
   /** Some faults need extra parts in the cluster, such as a proxy or a small disk. */
   faultTypes?: ReadonlySet<FaultType>;
+  workload?: WorkloadKind;
   env?: Record<string, string>;
 }
 
@@ -159,7 +160,8 @@ export class Cluster {
   async plan(): Promise<Node[]> {
     const read = async () => JSON.parse(await this.#compose(['config', '--format', 'json'])) as ComposeConfig;
     let config = await read();
-    const overlays = overlaysFor(this.#o.faultTypes ?? new Set(), config, this.runId, this.#o.runDir);
+    const { workload = 'jobs', faultTypes = new Set(), runDir } = this.#o;
+    const overlays = overlaysFor(workload, faultTypes, config, this.runId, runDir);
     const fronts = new Set(frontServices(config).map((f) => f.name));
     if (overlays.length > 0) {
       this.#files = [...this.#files, ...overlays];

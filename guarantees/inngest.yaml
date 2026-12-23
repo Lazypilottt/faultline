@@ -35,3 +35,11 @@ allowances:
     url: https://www.inngest.com/docs/durable-execution/primitives
     source: https://github.com/inngest/website/blob/43f9e6fc2eb09bcab3672271a56c9f4dfdc703fe/pages/docs/durable-execution/primitives/index.mdx
     retrieved: 2026-12-23
+recommendations:
+  - quote: >-
+      Use an idempotency key for writes, payments, and messages that must not happen twice.
+    url: https://www.inngest.com/docs/durable-execution/primitives
+    source: https://github.com/inngest/website/blob/43f9e6fc2eb09bcab3672271a56c9f4dfdc703fe/pages/docs/durable-execution/primitives/index.mdx
+    retrieved: 2026-12-23
+    note: >-
+      The adapter uses the run ID and the name of the action.

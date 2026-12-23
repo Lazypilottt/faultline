@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jobOptions, workload } from './workload.ts';
+import { jobOptions, workload, workloadKinds } from './workload.ts';
 
 /**
  * The control protocol: JSON over HTTP, `POST /<operation>`, between the
@@ -15,7 +15,7 @@ export const capabilities = z.object({
   system: z.string(),
   /** Version of the library or server under test, read at run time. */
   version: z.string(),
-  workloads: z.array(z.enum(['jobs', 'workflows'])).min(1),
+  workloads: z.array(z.enum(workloadKinds)).min(1),
   options: z.array(z.enum(jobOptions)),
   /** The effective configuration, recorded with the run. */
   config: z.record(z.string(), z.unknown()),

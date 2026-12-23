@@ -1,4 +1,4 @@
 system: dbos
 title: DBOS
-workloads: [workflows]
+workloads: [workflows, agents]
 compose: compose.yaml

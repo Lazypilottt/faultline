@@ -1,4 +1,10 @@
-import type { EffectRow, HistoryEvent, JobSpec, WorkflowSpec } from '@faultline/protocol';
+import {
+  agentActions,
+  type EffectRow,
+  type HistoryEvent,
+  type JobSpec,
+  type WorkflowSpec,
+} from '@faultline/protocol';
 import type { RunResult } from './run.ts';
 
 /** Clocks and timers are not exact. A delayed job may appear to start this much early. */
@@ -67,6 +73,7 @@ export function conformanceProblems(result: Pick<RunResult, 'meta' | 'history' |
   };
 
   const missing: string[] = [];
+  const wrongCalls: string[] = [];
   const notCompleted: string[] = [];
   const wrongAttempts: string[] = [];
   const early: string[] = [];
@@ -79,6 +86,10 @@ export function conformanceProblems(result: Pick<RunResult, 'meta' | 'history' |
     if ('steps' in spec) {
       for (let step = 1; step <= spec.steps; step++) {
         if (!byItem.get(`${id}/${step}`)?.some((e) => e.outcome === 'ok')) missing.push(`${id}/${step}`);
+      }
+      for (const action of spec.agent ? agentActions : []) {
+        const calls = byItem.get(`${id}/${action}`)?.length ?? 0;
+        if (calls !== 1) wrongCalls.push(`${id}/${action}=${calls}`);
       }
       continue;
     }
@@ -97,6 +108,7 @@ export function conformanceProblems(result: Pick<RunResult, 'meta' | 'history' |
   }
   examples('accepted work with no effect', missing);
   examples('accepted work in the wrong final state', notCompleted);
+  examples('calls to the mock APIs that were not made exactly once', wrongCalls);
   examples('wrong attempts', wrongAttempts);
   examples('delayed jobs that started early', early);
 

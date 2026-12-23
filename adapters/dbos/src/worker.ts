@@ -9,8 +9,10 @@ DBOS.registerWorkflow(
   async (workflow: WorkflowSpec) => {
     // Recorded like a step, so it stays the same when the workflow is recovered.
     const execution = await DBOS.randomUUID();
+    const results: string[] = [];
     for (let i = 1; i <= workflow.steps; i++) {
-      await DBOS.runStep(() => runStep(workflow, i, 1, execution), { name: `step-${i}` });
+      const step = () => runStep(workflow, i, DBOS.stepStatus?.currentAttempt ?? 1, execution, results);
+      results.push(await DBOS.runStep(step, { name: `step-${i}`, ...config.stepRetries }));
     }
   },
   { name: workflowName },

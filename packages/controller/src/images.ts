@@ -9,11 +9,13 @@ import {
   rmSync,
   statSync,
 } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import type Docker from 'dockerode';
 import { build } from 'esbuild';
 import type { Adapter } from './adapters.ts';
 import { repoRoot, sh } from './util.ts';
+
+const notInImages = ['node_modules', 'dist', 'test', 'tests', '__pycache__', 'README.md'];
 
 function* files(path: string): Generator<string> {
   if (!existsSync(path)) return;
@@ -22,7 +24,7 @@ function* files(path: string): Generator<string> {
     return;
   }
   for (const entry of readdirSync(path).sort()) {
-    if (['node_modules', 'dist', '.venv', '__pycache__', 'README.md'].includes(entry)) continue;
+    if (entry.startsWith('.') || notInImages.includes(entry)) continue;
     yield* files(join(path, entry));
   }
 }
@@ -78,9 +80,13 @@ async function nodeBase(docker: Docker): Promise<string> {
 async function bundle(adapter: Adapter, outdir: string): Promise<void> {
   const src = join(adapter.dir, 'src');
   await build({
-    entryPoints: readdirSync(src)
-      .filter((f) => f.endsWith('.ts'))
-      .map((f) => join(src, f)),
+    entryPoints: [
+      ...readdirSync(src)
+        .filter((f) => f.endsWith('.ts'))
+        .map((f) => ({ in: join(src, f), out: basename(f, '.ts') })),
+      // Runs in a container of its own, next to clusters that run agents.
+      { in: join(repoRoot, 'adapters/kit/src/mocks-main.ts'), out: 'mocks' },
+    ],
     outdir,
     bundle: true,
     platform: 'node',

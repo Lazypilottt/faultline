@@ -33,7 +33,7 @@ serveControl({
   describe: () => ({
     system: 'restate',
     version: serverVersion,
-    workloads: ['workflows'],
+    workloads: ['workflows', 'agents'],
     options: [],
     config: {
       sdk: installedVersion('@restatedev/restate-sdk'),

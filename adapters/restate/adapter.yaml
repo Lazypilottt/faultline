@@ -1,4 +1,4 @@
 system: restate
 title: Restate
-workloads: [workflows]
+workloads: [workflows, agents]
 compose: compose.yaml

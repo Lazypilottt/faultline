@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { FaultType } from '@faultline/protocol';
+import type { FaultType, WorkloadKind } from '@faultline/protocol';
 import { Document, type YAMLSeq } from 'yaml';
 import type { ComposeConfig } from './cluster.ts';
 import { roleLabel, runLabel } from './docker.ts';
@@ -11,6 +11,7 @@ export const dataLabel = 'faultline.data';
 export const proxyService = 'toxiproxy';
 export const diskService = 'disk';
 export const standbyService = 'db-2';
+export const mocksService = 'mocks';
 export const clockFile = '/tmp/faultline-clock';
 export const fillFile = '/data/.faultline-fill';
 const diskSizeMb = 512;
@@ -173,14 +174,29 @@ function toYaml(overlay: Overlay, config: ComposeConfig): string {
   return String(doc);
 }
 
-/** What the faults of a run need on top of the adapter's own cluster. */
+/** The outside world, for workers that run agents. */
+const mocks = (config: ComposeConfig) => ({
+  services: {
+    [mocksService]: { extends: { file: 'templates.yaml', service: 'mocks' } },
+    ...Object.fromEntries(
+      byRole(config, 'worker').map((name) => [
+        name,
+        { depends_on: { [mocksService]: { condition: 'service_healthy' } } },
+      ]),
+    ),
+  },
+});
+
+/** What a run needs on top of the adapter's own cluster, because of its faults or its workload. */
 export function overlaysFor(
+  workload: WorkloadKind,
   types: ReadonlySet<FaultType>,
   config: ComposeConfig,
   runId: string,
   runDir: string,
 ): string[] {
   const overlays: Record<string, Overlay> = {};
+  if (workload === 'agents') overlays.mocks = mocks(config);
   const slow = types.has('latency') || types.has('drop-connections');
   if (types.has('clock-skew')) overlays.clock = clock(config);
   if (types.has('disk-full')) overlays.disk = disk(config, runId);

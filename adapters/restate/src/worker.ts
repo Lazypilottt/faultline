@@ -9,8 +9,9 @@ const steps = workflow({
   handlers: {
     run: async (ctx: WorkflowContext, spec: WorkflowSpec) => {
       const { id } = ctx.request();
+      const results: string[] = [];
       for (let i = 1; i <= spec.steps; i++) {
-        await ctx.run(`step-${i}`, () => runStep(spec, i, 1, id));
+        results.push(await ctx.run(`step-${i}`, () => runStep(spec, i, 1, id, results)));
       }
     },
   },

@@ -35,6 +35,16 @@ allowances:
     note: >-
       So an action that ran, but whose result was not stored yet, has not happened as far as Restate
       is concerned, and runs again.
+recommendations:
+  - quote: >-
+      It cannot take back a request that already reached the other system, so calls that are not
+      idempotent still need an idempotency key, like the invocation ID above.
+    url: https://docs.restate.dev/develop/ts/durable-steps
+    source: https://github.com/restatedev/docs-restate/blob/4ccbac41ecfa5c31082736191ae0e74768893e62/docs/develop/ts/durable-steps.mdx
+    retrieved: 2026-12-23
+    note: >-
+      The adapter uses the invocation ID and the name of the action, as the example on that page
+      does. It does not abort calls when an attempt ends.
 ambiguities:
   - topic: Can the action inside `ctx.run` run more than once?
     quote: >-

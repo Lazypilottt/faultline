@@ -27,17 +27,39 @@ export const jobsWorkload = z.object({
 });
 export type JobsWorkload = z.infer<typeof jobsWorkload>;
 
+/** What every agent run does, in this order. All but `charge` are calls to an LLM. */
+export const agentActions = ['plan', 'lookup', 'charge', 'confirm'] as const;
+export type AgentAction = (typeof agentActions)[number];
+
+/**
+ * `naive` runs the whole agent in one step and charges without an idempotency key.
+ * `recommended` gives every action a step of its own and the charge a key.
+ */
+export const agentStyles = ['naive', 'recommended'] as const;
+export type AgentStyle = (typeof agentStyles)[number];
+
+export const agentSpec = z.object({
+  style: z.enum(agentStyles),
+  order: z.string(),
+  /** What the customer has to pay for the order. */
+  amountCents: z.number().int().positive(),
+});
+export type AgentSpec = z.infer<typeof agentSpec>;
+
 export const workflowSpec = z.object({
   id: z.string(),
   steps: z.number().int().positive(),
   stepDurationMs: z.number().int().nonnegative(),
   /** Ask for the same workflow ID twice, to test start deduplication. */
   startTwice: z.boolean(),
+  /** Set for agent runs. The steps then call the mock LLM and payments APIs. */
+  agent: agentSpec.optional(),
 });
 export type WorkflowSpec = z.infer<typeof workflowSpec>;
 
 export const workflowsWorkload = z.object({
-  kind: z.literal('workflows'),
+  /** Agent runs are workflows too, with steps that call the outside world. */
+  kind: z.enum(['workflows', 'agents']),
   ratePerSec: z.number().positive(),
   workflows: z.array(workflowSpec),
 });
@@ -45,7 +67,8 @@ export type WorkflowsWorkload = z.infer<typeof workflowsWorkload>;
 
 export const workload = z.discriminatedUnion('kind', [jobsWorkload, workflowsWorkload]);
 export type Workload = z.infer<typeof workload>;
-export type WorkloadKind = Workload['kind'];
+export const workloadKinds = ['jobs', 'workflows', 'agents'] as const;
+export type WorkloadKind = (typeof workloadKinds)[number];
 
 export const jobOptions = ['delay', 'priority', 'retries', 'dedup', 'concurrencyLimit'] as const;
 export type JobOption = (typeof jobOptions)[number];
@@ -59,7 +82,10 @@ export interface WorkloadParams {
   options: readonly JobOption[];
   jobDurationMs?: number;
   concurrencyLimit?: number;
+  /** Steps per workflow. Agent runs have a fixed number. */
   steps?: number;
+  /** Only for agent runs. */
+  style?: AgentStyle;
 }
 
 export function generateWorkload(p: WorkloadParams): Workload {
@@ -120,5 +146,19 @@ export function generateWorkload(p: WorkloadParams): Workload {
           startTwice: rng.chance(0.1),
         })),
       };
+    case 'agents': {
+      const style = p.style ?? 'recommended';
+      return {
+        kind: 'agents',
+        ratePerSec: p.ratePerSec,
+        workflows: Array.from({ length: count }, (_, i) => ({
+          id: `agent-${i}`,
+          steps: style === 'naive' ? 1 : agentActions.length,
+          stepDurationMs: 0,
+          startTwice: rng.chance(0.1),
+          agent: { style, order: `order-${i}`, amountCents: rng.int(500, 20_000) },
+        })),
+      };
+    }
   }
 }

@@ -10,6 +10,8 @@ export const properties = {
   step_not_rerun: 'A step does not run again once the workflow has moved past it.',
   activity_runs: 'A step completes at most n times.',
   workflow_dedup: 'Starting a workflow twice with one ID creates one execution.',
+  llm_calls_once: 'An agent run pays for each of its LLM calls once.',
+  charged_once: 'An agent run charges its customer once.',
 } as const;
 
 export type Property = keyof typeof properties;

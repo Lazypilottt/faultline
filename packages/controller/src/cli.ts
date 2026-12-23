@@ -1,8 +1,15 @@
 import { readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { Command, InvalidArgumentError } from 'commander';
+import { Command, InvalidArgumentError, Option } from 'commander';
 import type { Report } from '@faultline/checkers';
-import { jobOptions, type JobOption, type WorkloadKind } from '@faultline/protocol';
+import {
+  agentStyles,
+  jobOptions,
+  workloadKinds,
+  type AgentStyle,
+  type JobOption,
+  type WorkloadKind,
+} from '@faultline/protocol';
 import { findAdapter, listAdapters } from './adapters.ts';
 import { checkRun, describeReport, loadRun, readGuarantees } from './check.ts';
 import { conformanceProblems } from './conformance.ts';
@@ -72,6 +79,7 @@ interface RunFlags {
   jobDuration?: number;
   concurrencyLimit?: number;
   steps?: number;
+  style?: AgentStyle;
   topology?: string[];
   drainTimeout: number;
 }
@@ -89,6 +97,7 @@ const toRunOptions = (f: RunFlags): RunOptions => ({
   ...(f.jobDuration !== undefined && { jobDurationMs: f.jobDuration }),
   ...(f.concurrencyLimit !== undefined && { concurrencyLimit: f.concurrencyLimit }),
   ...(f.steps !== undefined && { steps: f.steps }),
+  ...(f.style && { style: f.style }),
   ...(f.topology && { topologies: f.topology }),
 });
 
@@ -96,7 +105,11 @@ program
   .command('run')
   .description('start a cluster, run a workload under faults, and check the history')
   .requiredOption('--system <name>', 'the system to test')
-  .option('--workload <kind>', 'jobs or workflows (default: the first the adapter supports)')
+  .addOption(
+    new Option('--workload <kind>', 'what to run (default: the first the adapter supports)').choices(
+      workloadKinds,
+    ),
+  )
   .option('--faults <mix>', 'for example kill,pause:server,partition@10s-30s', 'none')
   .option('--seed <n>', 'seed for the workload and the fault schedule', number, 1)
   .option('--duration <time>', 'how long to run the workload', duration, 60_000)
@@ -106,6 +119,11 @@ program
   .option('--job-duration <time>', 'average length of a job or step', duration)
   .option('--concurrency-limit <n>', 'use with --options concurrencyLimit', number)
   .option('--steps <n>', 'steps per workflow', number)
+  .addOption(
+    new Option('--style <style>', 'how agent runs handle side effects (default: recommended)').choices(
+      agentStyles,
+    ),
+  )
   .option('--topology <list>', "overlays from the adapter's manifest", list)
   .option('--drain-timeout <time>', 'how long to wait for work to finish', duration, 120_000)
   .action(async (flags: RunFlags) => {
@@ -210,7 +228,8 @@ program
   .option('--duration <time>', 'length of each run', duration, 15_000)
   .action(async (flags: { system: string; duration: number }) => {
     const signal = abortable();
-    const check = async (workload: WorkloadKind) => {
+    const check = async (workload: WorkloadKind, style?: AgentStyle) => {
+      const name = style ? `${workload}, ${style}` : workload;
       const result = await run(
         {
           system: flags.system,
@@ -221,17 +240,21 @@ program
           intensity: 0,
           drainTimeoutMs: 60_000,
           // Enough for every worker to find something to do, also where workers poll.
-          ...(workload === 'workflows' && { ratePerSec: 6 }),
+          ...(workload !== 'jobs' && { ratePerSec: 6 }),
+          ...(style && { style }),
         },
         signal,
-        (message) => console.error(`[${workload}] ${message}`),
+        (message) => console.error(`[${name}] ${message}`),
       );
       const problems = conformanceProblems(result);
-      console.log(`${flags.system} ${workload}: ${problems.length === 0 ? 'conforms' : 'does NOT conform'}`);
+      console.log(`${flags.system} ${name}: ${problems.length === 0 ? 'conforms' : 'does NOT conform'}`);
       for (const p of problems) console.log(`  ${p}`);
       if (problems.length > 0) process.exitCode = 1;
     };
-    const outcomes = await Promise.allSettled(findAdapter(flags.system).workloads.map(check));
+    const checks = findAdapter(flags.system).workloads.flatMap((w) =>
+      w === 'agents' ? agentStyles.map((style) => check(w, style)) : [check(w)],
+    );
+    const outcomes = await Promise.allSettled(checks);
     for (const o of outcomes) if (o.status === 'rejected') throw o.reason;
   });
 

@@ -22,7 +22,7 @@ serveControl({
   describe: () => ({
     system: 'dbos',
     version: installedVersion('@dbos-inc/dbos-sdk'),
-    workloads: ['workflows'],
+    workloads: ['workflows', 'agents'],
     options: [],
     config: { ...config },
   }),

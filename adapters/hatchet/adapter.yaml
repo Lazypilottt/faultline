@@ -1,4 +1,4 @@
 system: hatchet
 title: Hatchet
-workloads: [workflows]
+workloads: [workflows, agents]
 compose: compose.yaml

@@ -6,6 +6,7 @@ import {
   generateWorkload,
   historyEvent,
   toJsonl,
+  type AgentStyle,
   type Capabilities,
   type FaultEvent,
   type HistoryEvent,
@@ -31,7 +32,7 @@ export interface RunOptions {
   faults: string;
   seed: number;
   durationMs: number;
-  /** Defaults to 10 jobs or 2 workflows, which have 5 steps each. */
+  /** Defaults to 10 jobs, or 2 workflows or agent runs. Workflows have 5 steps each. */
   ratePerSec?: number;
   /** Faults per minute. */
   intensity: number;
@@ -40,6 +41,8 @@ export interface RunOptions {
   jobDurationMs?: number;
   concurrencyLimit?: number;
   steps?: number;
+  /** For agent runs. */
+  style?: AgentStyle;
   topologies?: string[];
   /** How long to wait for the system to finish its work after the last heal. */
   drainTimeoutMs: number;
@@ -140,7 +143,16 @@ export async function run(
   const startedAt = new Date().toISOString();
   const topologies = options.topologies ?? [];
   const faultTypes = new Set([...faults, ...(options.schedule ?? [])].map((f) => f.type));
-  const cluster = new Cluster({ docker, adapter, runId, runDir: dir, image, topologies, faultTypes });
+  const cluster = new Cluster({
+    docker,
+    adapter,
+    runId,
+    runDir: dir,
+    image,
+    topologies,
+    workload: kind,
+    faultTypes,
+  });
   const problems: string[] = [];
   let saveLogs = true;
   try {
@@ -182,6 +194,7 @@ export async function run(
       ...(options.jobDurationMs === undefined ? {} : { jobDurationMs: options.jobDurationMs }),
       ...(options.concurrencyLimit === undefined ? {} : { concurrencyLimit: options.concurrencyLimit }),
       ...(options.steps === undefined ? {} : { steps: options.steps }),
+      ...(kind === 'agents' && { style: options.style ?? 'recommended' }),
     };
     await control.setup(generateWorkload(workload));
 

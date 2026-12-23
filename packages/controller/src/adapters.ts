@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { propertyNames } from '@faultline/checkers';
+import { workloadKinds } from '@faultline/protocol';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { repoRoot } from './util.ts';
@@ -11,7 +12,7 @@ const manifest = z.strictObject({
   /** A positive control: broken on purpose, in a way that this checker must catch. */
   control: z.strictObject({ caughtBy: z.enum(propertyNames), faults: z.string() }).optional(),
   runtime: z.enum(['node', 'python']).default('node'),
-  workloads: z.array(z.enum(['jobs', 'workflows'])).min(1),
+  workloads: z.array(z.enum(workloadKinds)).min(1),
   compose: z.string(),
   /** Extra compose files for other topologies, by name. */
   topologies: z.record(z.string(), z.string()).default({}),

@@ -1,10 +1,12 @@
-import type {
-  EffectRow,
-  FinalState,
-  HistoryEvent,
-  JobSpec,
-  LedgerRow,
-  WorkflowSpec,
+import {
+  agentActions,
+  type AgentAction,
+  type EffectRow,
+  type FinalState,
+  type HistoryEvent,
+  type JobSpec,
+  type LedgerRow,
+  type WorkflowSpec,
 } from '@faultline/protocol';
 
 export function groupBy<T>(items: Iterable<T>, key: (item: T) => string): Map<string, T[]> {
@@ -43,6 +45,8 @@ export interface WorkflowRecord {
   final: FinalState;
   /** Effects by step number, starting at 1. */
   steps: Map<number, EffectRow[]>;
+  /** For agent runs: what the LLM and payments APIs did, by action. */
+  calls: Map<AgentAction, EffectRow[]>;
 }
 
 /** A history and ledger, indexed once for all checkers. */
@@ -114,6 +118,9 @@ export function indexRun(history: readonly HistoryEvent[], ledger: readonly Ledg
       acknowledged: found.some((r) => r.outcome?.phase === 'ok'),
       final: finals.get(id) ?? 'unknown',
       steps: new Map(steps.map((step) => [step, byItem.get(`${id}/${step}`) ?? []])),
+      calls: new Map(
+        spec.agent ? agentActions.map((action) => [action, byItem.get(`${id}/${action}`) ?? []]) : [],
+      ),
     };
   });
   const started = history.find((e) => e.op === 'marker' && e.id === 'workload');

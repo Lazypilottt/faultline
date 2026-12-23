@@ -1,4 +1,5 @@
 import type { JobSpec, WorkflowSpec } from '@faultline/protocol';
+import { agentStep } from './agent.ts';
 import { errorText, record, sleep } from './env.ts';
 import { effect, PlannedFailure } from './witness.ts';
 
@@ -26,21 +27,26 @@ export async function runJob(job: JobSpec, attempt: number): Promise<void> {
 export const stepId = (workflowId: string, step: number) => `${workflowId}/${step}`;
 
 /**
- * The body of every step in the workflows workload. `execution` is the engine's
- * own ID for this execution, which tells two executions of one workflow ID apart.
+ * The body of every step in the workflows and agents workloads. `execution` is
+ * the engine's own ID for this execution, which tells two executions of one
+ * workflow ID apart. `earlier` holds the results of the steps before this one.
  */
 export async function runStep(
-  workflow: Pick<WorkflowSpec, 'id' | 'stepDurationMs'>,
+  workflow: WorkflowSpec,
   step: number,
   attempt: number,
   execution: string,
+  earlier: readonly string[] = [],
 ): Promise<string> {
   const id = stepId(workflow.id, step);
   record({ op: 'start', phase: 'ok', id, attempt });
-  const result = `${id}:done`;
-  await effect(
+  const result = await effect(
     { id, kind: 'step', attempt, payload: { workflow: workflow.id, step }, data: { execution } },
-    () => sleep(workflow.stepDurationMs),
+    async () => {
+      if (workflow.agent) return agentStep(workflow.id, workflow.agent, step, execution, earlier);
+      await sleep(workflow.stepDurationMs);
+      return `${id}:done`;
+    },
   );
   record({ op: 'step', phase: 'ok', id, attempt, data: { result } });
   return result;

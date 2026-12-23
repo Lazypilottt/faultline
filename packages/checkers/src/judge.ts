@@ -42,6 +42,8 @@ const severities: Record<Property, Finding['severity']> = {
   step_not_rerun: 'high',
   activity_runs: 'high',
   workflow_dedup: 'high',
+  llm_calls_once: 'medium',
+  charged_once: 'high',
 };
 
 const maxExamples = 5;
@@ -51,6 +53,12 @@ const inconclusive: Record<string, string> = {
   unfinished: 'the system had not finished when the run ended, which proves nothing either way',
   failed: 'the system itself reports these as failed, so they are not lost',
   'late-start': 'the worker had been cut off and may have received the step before the engine moved on',
+};
+
+/** These happen inside a step, so what the documentation says about steps covers them. */
+const inside: Partial<Record<Property, Property>> = {
+  llm_calls_once: 'activity_runs',
+  charged_once: 'activity_runs',
 };
 
 export function check(
@@ -105,7 +113,8 @@ export function check(
     }
 
     const rest = measured.anomalies.filter((a) => !violated.has(a.ids.join()));
-    const allowance = guarantees?.allowances.find((a) => a.property === property);
+    const about = inside[property] ?? property;
+    const allowance = guarantees?.allowances.find((a) => a.property === about);
     const skipped = own.map((c) => `claim ${c.id} does not apply: ${whyNot(c, context)}`);
     const because = (category: string) =>
       inconclusive[category] ??

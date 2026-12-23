@@ -1,4 +1,4 @@
 system: inngest
 title: Inngest
-workloads: [workflows]
+workloads: [workflows, agents]
 compose: compose.yaml

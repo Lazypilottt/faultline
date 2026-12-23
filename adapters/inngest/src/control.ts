@@ -27,7 +27,7 @@ serveControl({
   describe: () => ({
     system: 'inngest',
     version: installedVersion('inngest'),
-    workloads: ['workflows'],
+    workloads: ['workflows', 'agents'],
     options: [],
     config: {
       ...config,

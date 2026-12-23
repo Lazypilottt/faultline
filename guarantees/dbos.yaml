@@ -32,3 +32,13 @@ allowances:
     url: https://docs.dbos.dev/explanations/concurrent-executions
     source: https://github.com/dbos-inc/dbos-docs/blob/e06e636071bc5285b5d62d821090d0091961670f/docs/explanations/concurrent-executions.md
     retrieved: 2026-12-23
+recommendations:
+  - quote: >-
+      When using DBOS workflows, you should call any function that performs complex operations or
+      accesses external APIs or services as a step.
+    url: https://docs.dbos.dev/typescript/tutorials/step-tutorial
+    source: https://github.com/dbos-inc/dbos-docs/blob/e06e636071bc5285b5d62d821090d0091961670f/docs/typescript/tutorials/step-tutorial.md
+    retrieved: 2026-12-23
+    note: >-
+      The tutorial does not say how to make such a call idempotent. The adapter sends the charge
+      with a key made of an ID recorded in the workflow and the name of the action.

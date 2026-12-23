@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { faultTypes, jobOptions, type FaultEvent } from '@faultline/protocol';
+import { faultTypes, jobOptions, type FaultEvent, type WorkloadKind } from '@faultline/protocol';
 import { propertyNames } from './properties.ts';
 
 const source = {
@@ -58,6 +58,8 @@ export const guarantees = z
     allowances: z
       .array(z.strictObject({ property: z.enum(propertyNames), ...source, note: z.string().optional() }))
       .default([]),
+    /** What the documentation recommends for side effects. Agent runs in the recommended style follow it. */
+    recommendations: z.array(z.strictObject({ ...source, note: z.string().optional() })).default([]),
     /** Places where the documentation can be read in more than one way. Never judged strictly. */
     ambiguities: z.array(z.strictObject({ topic: z.string(), ...source, note: z.string() })).default([]),
   })
@@ -74,7 +76,7 @@ export type Guarantees = z.infer<typeof guarantees>;
 export interface RunContext {
   system: string;
   version: string;
-  workload: 'jobs' | 'workflows';
+  workload: WorkloadKind;
   options: readonly string[];
   faults: readonly FaultEvent[];
 }
@@ -82,7 +84,9 @@ export interface RunContext {
 /** Why a claim does not apply to a run, or undefined if it does. */
 export function whyNot(c: Claim, run: RunContext): string | undefined {
   const { workload, options = [], withoutFaults, notUnder = [] } = c.conditions;
-  if (workload && workload !== run.workload) return `it is about ${workload}`;
+  // Agent runs are workflows too.
+  const kind = run.workload === 'agents' ? 'workflows' : run.workload;
+  if (workload && workload !== kind) return `it is about ${workload}`;
   const absent = options.find((o) => !run.options.includes(o));
   if (absent) return `the run did not use ${absent}`;
   if (withoutFaults && run.faults.length > 0) return 'it is about normal operation, without faults';

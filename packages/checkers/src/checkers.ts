@@ -1,5 +1,6 @@
 import type { Checker } from './check.ts';
 import { concurrency, dedup, duplicates, earlyStart, lostWork, retryBound } from './job-checkers.ts';
+import { chargedOnce, llmCallsOnce } from './agent-checkers.ts';
 import type { Property } from './properties.ts';
 import { activityRuns, stepNotRerun, workflowCompletes, workflowDedup } from './workflow-checkers.ts';
 
@@ -14,4 +15,6 @@ export const checkers: Record<Property, Checker> = {
   step_not_rerun: stepNotRerun,
   activity_runs: activityRuns,
   workflow_dedup: workflowDedup,
+  llm_calls_once: llmCallsOnce,
+  charged_once: chargedOnce,
 };

@@ -9,8 +9,9 @@ const steps = inngest.createFunction(
   { id: 'steps', triggers: [{ event: eventName }], retries: config.retries },
   async ({ event, step, runId, attempt }) => {
     const workflow = event.data as WorkflowSpec;
+    const results: string[] = [];
     for (let i = 1; i <= workflow.steps; i++) {
-      await step.run(`step-${i}`, () => runStep(workflow, i, attempt + 1, runId));
+      results.push(await step.run(`step-${i}`, () => runStep(workflow, i, attempt + 1, runId, results)));
     }
   },
 );

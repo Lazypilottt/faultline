@@ -23,7 +23,7 @@ serveControl({
   describe: () => ({
     system: 'hatchet',
     version: installedVersion('@hatchet-dev/typescript-sdk'),
-    workloads: ['workflows'],
+    workloads: ['workflows', 'agents'],
     options: [],
     config: { ...config, server: 'v0.126.5', store: 'PostgreSQL 16', queue: 'RabbitMQ 3' },
   }),

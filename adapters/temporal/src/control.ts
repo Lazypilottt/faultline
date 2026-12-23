@@ -26,7 +26,7 @@ serveControl({
   describe: () => ({
     system: 'temporal',
     version: installedVersion('@temporalio/worker'),
-    workloads: ['workflows'],
+    workloads: ['workflows', 'agents'],
     options: [],
     config: {
       serverImage: 'temporalio/auto-setup:1.29',

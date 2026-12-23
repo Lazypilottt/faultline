@@ -39,3 +39,13 @@ allowances:
     url: https://docs.hatchet.run/v1/architecture-and-guarantees
     source: https://github.com/hatchet-dev/hatchet/blob/39167a2d20b22205072f11733706c973c12a0bf0/frontend/docs/content/docs/v1/architecture-and-guarantees.mdx
     retrieved: 2026-12-23
+recommendations:
+  - quote: >-
+      This also means a task can run more than once, so your task code should be idempotent (or
+      otherwise safe to retry).
+    url: https://docs.hatchet.run/v1/architecture-and-guarantees
+    source: https://github.com/hatchet-dev/hatchet/blob/39167a2d20b22205072f11733706c973c12a0bf0/frontend/docs/content/docs/v1/architecture-and-guarantees.mdx
+    retrieved: 2026-12-23
+    note: >-
+      The adapter runs every action as a child task and sends the charge with a key made of the run
+      ID and the name of the action.

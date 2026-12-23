@@ -13,15 +13,15 @@ export const config = {
   durableSlots: 100,
 } as const;
 
-type StepInput = { workflow: WorkflowSpec; step: number; execution: string };
+type StepInput = { workflow: WorkflowSpec; step: number; execution: string; earlier: string[] };
 
 export const step = hatchet.task({
   name: 'step',
   retries: config.retries,
   executionTimeout: config.executionTimeout,
   scheduleTimeout: '1h',
-  fn: async ({ workflow, step, execution }: StepInput, ctx) => ({
-    result: await runStep(workflow, step, ctx.retryCount() + 1, execution),
+  fn: async ({ workflow, step, execution, earlier }: StepInput, ctx) => ({
+    result: await runStep(workflow, step, ctx.retryCount() + 1, execution, earlier),
   }),
 });
 
@@ -36,7 +36,11 @@ export const steps = hatchet.durableTask({
   idempotency: { strategy: 'ttl', expression: 'input.id', ttlMs: 24 * 60 * 60 * 1000 },
   fn: async (workflow: StepsInput, ctx) => {
     const execution = ctx.workflowRunId();
-    for (let i = 1; i <= workflow.steps; i++) await step.run({ workflow, step: i, execution });
+    const earlier: string[] = [];
+    for (let i = 1; i <= workflow.steps; i++) {
+      const { result } = await step.run({ workflow, step: i, execution, earlier });
+      earlier.push(result);
+    }
     return { steps: workflow.steps };
   },
 });

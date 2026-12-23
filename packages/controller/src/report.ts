@@ -9,7 +9,7 @@ import {
   type Guarantees,
   type Report,
 } from '@faultline/checkers';
-import type { FaultEvent, HistoryEvent } from '@faultline/protocol';
+import { agentStyles, type FaultEvent, type HistoryEvent } from '@faultline/protocol';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { findAdapter } from './adapters.ts';
@@ -59,6 +59,8 @@ const table = (head: readonly string[], rows: readonly (readonly (string | numbe
 const uniq = <T>(values: readonly T[]) => [...new Set(values)];
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 const count = (n: number, noun: string) => `${n.toLocaleString('en')} ${noun}${n === 1 ? '' : 's'}`;
+const dollars = (value: number, perDollar: number) =>
+  `$${(value / perDollar).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const minutes = (ms: number) => `${(ms / 60_000).toLocaleString('en', { maximumFractionDigits: 1 })} min`;
 const percent = (part: number, whole: number) =>
   whole === 0 ? '–' : `${((100 * part) / whole).toFixed(part === 0 ? 0 : 3)}%`;
@@ -81,6 +83,14 @@ export const isConfidential = (f: Pick<Finding, 'property' | 'category' | 'kind'
   return f.kind === 'violation' && verdict !== 'harness bug' && verdict !== 'misconfiguration';
 };
 
+/** What the mock APIs saw happen, in words. */
+const apiCall = (e: Extract<Evidence, { type: 'effect' }>) => {
+  const again = e.attempt > 1 ? `, time ${e.attempt}` : '';
+  if (e.kind === 'llm') return `the LLM is called for ${e.job_or_step_id}${again}`;
+  if (e.kind !== 'charge') return undefined;
+  return `the customer is charged ${dollars(Number(e.data?.amountCents), 100)} for ${e.job_or_step_id}${again}`;
+};
+
 const isEffect = (e: Evidence): e is Extract<Evidence, { type: 'effect' }> => 'effect_id' in e;
 
 /** An anomaly told as a sequence of events, with the faults that were active around it. */
@@ -88,7 +98,9 @@ export function timeline(run: ReportRun, anomaly: Anomaly): string {
   const zero = run.history.find((e) => e.op === 'marker' && e.id === 'workload')?.mono ?? 0;
   const lines: { mono: number; text: string }[] = [];
   for (const e of anomaly.evidence) {
-    if (isEffect(e)) {
+    const api = isEffect(e) && apiCall(e);
+    if (api) lines.push({ mono: e.mono_start, text: api });
+    else if (isEffect(e)) {
       const what = `${e.job_or_step_id} attempt ${e.attempt}`;
       lines.push({ mono: e.mono_start, text: `${e.worker} starts ${what}` });
       if (e.mono_end !== null) {
@@ -292,6 +304,59 @@ function distributionsSection({ runs, triage: t }: ReportInput): string {
   return parts.join('\n\n') || 'Nothing to show.';
 }
 
+/** How much was paid twice, for each way of writing the agent. */
+function agentsSection({ runs, guarantees }: ReportInput): string | undefined {
+  const rows = agentStyles.flatMap((style) => {
+    const own = runs.filter((r) => r.meta.workload.kind === 'agents' && r.meta.workload.style === style);
+    if (own.length === 0) return [];
+    const total = (property: string, stat: string) =>
+      sum(own.map((r) => Number(r.report.checks.find((c) => c.property === property)?.stats[stat] ?? 0)));
+    const crashes = total('charged_once', 'crashes');
+    const per100 = (n: number) => (crashes === 0 ? '–' : ((100 * n) / crashes).toFixed(1));
+    const [calls, charges] = [
+      total('llm_calls_once', 'repeatedCalls'),
+      total('charged_once', 'extraCharges'),
+    ];
+    const agents = sum(own.map((r) => r.report.checks.find((c) => c.property === 'charged_once')!.checked));
+    return [
+      [
+        style,
+        uniq(own.map((r) => mixOf(r.faults))).join('; '),
+        agents.toLocaleString('en'),
+        crashes,
+        `${calls} (${per100(calls)})`,
+        dollars(total('llm_calls_once', 'wastedMicroUsd'), 1e6),
+        `${charges} (${per100(charges)})`,
+        dollars(total('charged_once', 'extraCents'), 100),
+      ],
+    ];
+  });
+  if (rows.length === 0) return undefined;
+  const advice = (guarantees?.recommendations ?? []).map(
+    (r) => `- “${r.quote}” ([docs](${r.url}))${r.note ? ` ${r.note}` : ''}`,
+  );
+  return [
+    'An agent makes a plan, looks up an order, charges a customer and writes a confirmation. The LLM and the ' +
+      'payments API are mocks that record every request. In the naive style the whole agent is one step and the ' +
+      'charge has no idempotency key. In the recommended style every action is a step of its own and the charge ' +
+      'has a key, following the documentation:',
+    advice.join('\n'),
+    table(
+      [
+        'Style',
+        'Faults',
+        'Agent runs',
+        'Worker crashes',
+        'LLM calls paid again (per 100 crashes)',
+        'Wasted on them',
+        'Extra charges (per 100 crashes)',
+        'Overcharged',
+      ],
+      rows,
+    ),
+  ].join('\n\n');
+}
+
 function findingsSection(input: ReportInput): string {
   const parts: string[] = [];
   for (const [key, found] of groupFindings(input.runs)) {
@@ -340,6 +405,7 @@ export function buildReport(input: ReportInput): string {
   if (!first) throw new Error(`there are no usable runs of ${input.system}`);
   const commits = uniq(input.runs.map((r) => r.meta.faultline.commit.slice(0, 12)));
   const recommendations = input.triage.recommendations.map((r) => `- ${r}`).join('\n');
+  const agents = agentsSection(input);
   return `# ${input.title}: draft report
 
 > **Draft, not published.** The maintainers have not seen this yet. Do not share it.
@@ -365,7 +431,7 @@ ${resultsSection(input)}
 ## Distributions
 
 ${distributionsSection(input)}
-
+${agents ? `\n## Agent runs\n\n${agents}\n` : ''}
 ## Findings
 
 ${findingsSection(input)}

@@ -25,6 +25,21 @@ services:
     environment: { <<: *adapter_env, FAULTLINE_NODE: control }
     ports: ['127.0.0.1::8080']
 
+  # The mock LLM and payments APIs. They stand for the outside world, so no fault
+  # reaches them, and a worker that is cut off from the system can still call them.
+  mocks:
+    <<: *adapter
+    command: ['node', 'dist/mocks.js']
+    cap_add: []
+    labels: { faultline.run: '${FAULTLINE_RUN_ID}', faultline.role: helper }
+    networks: [witness]
+    environment: { <<: *adapter_env, FAULTLINE_NODE: mocks }
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:8090/health').catch(() => process.exit(1))"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
   postgres:
     image: postgres:16-alpine
     init: true

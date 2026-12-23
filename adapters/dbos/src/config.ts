@@ -7,4 +7,6 @@ export const config = {
   executorId: 'stable, one per worker',
   conductor: 'not used',
   applicationVersion: '1',
+  /** Off by default. A step that calls another service needs them. */
+  stepRetries: { retriesAllowed: true, maxAttempts: 10 },
 } as const;

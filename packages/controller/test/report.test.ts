@@ -66,6 +66,7 @@ const makeRun = (kind: Finding['kind'], over: Partial<RunMeta> = {}): ReportRun 
     system: 'demo',
     options: { system: 'demo', faults: 'kill', seed: 3, durationMs: 60_000 },
     nodes: [{ name: 'worker-1', role: 'worker' }],
+    workload: { kind: 'jobs' },
     capabilities: { version: '1.2.3', config: { lock: 30 } },
     images: { db: { image: 'postgres:16', id: 'x', digests: ['postgres@sha256:abc'] } },
     host: { cpu: 'cpu', cores: 4, memoryMb: 100, kernel: '6' },
@@ -159,6 +160,27 @@ test('a timeline mixes the evidence with the faults around it, and leaves out un
     '32.000 s  worker-2 starts job-7 attempt 1',
     '32.500 s  worker-2 completes job-7 attempt 1',
   ]);
+});
+
+test('agent runs get a table with what was paid twice, for each style', () => {
+  const agents = (style: string, extraCharges: number): ReportRun => {
+    const run = makeRun('measurement', {
+      workload: { kind: 'agents', style },
+    } as unknown as Partial<RunMeta>);
+    const stats = { crashes: 40, extraCharges, extraCents: extraCharges * 1250 };
+    const paid = { crashes: 40, repeatedCalls: 12, wastedMicroUsd: 1_500_000 };
+    run.report.checks = [
+      { property: 'charged_once', checked: 480, stats },
+      { property: 'llm_calls_once', checked: 1440, stats: paid },
+    ];
+    return run;
+  };
+  const text = buildReport({
+    ...input('measurement'),
+    runs: [agents('naive', 10), agents('recommended', 0)],
+  });
+  expect(text).toContain('| naive | kill + pause | 480 | 40 | 12 (30.0) | $1.50 | 10 (25.0) | $125.00 |');
+  expect(text).toContain('| recommended | kill + pause | 480 | 40 | 12 (30.0) | $1.50 | 0 (0.0) | $0.00 |');
 });
 
 test('there is no report without runs', () => {

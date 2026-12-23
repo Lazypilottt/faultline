@@ -40,15 +40,17 @@ export async function checkQuotes(
     return text;
   };
   return Promise.all(
-    [...g.claims, ...g.allowances, ...g.ambiguities].map(async ({ url, quote, source }) => {
-      if (!source) return { url, quote, problem: 'no source to check against' };
-      try {
-        const found = (await load(source)).includes(plainText(quote));
-        return { url, quote, ...(found ? {} : { problem: `not found in ${source}` }) };
-      } catch (error) {
-        return { url, quote, problem: error instanceof Error ? error.message : String(error) };
-      }
-    }),
+    [...g.claims, ...g.allowances, ...g.recommendations, ...g.ambiguities].map(
+      async ({ url, quote, source }) => {
+        if (!source) return { url, quote, problem: 'no source to check against' };
+        try {
+          const found = (await load(source)).includes(plainText(quote));
+          return { url, quote, ...(found ? {} : { problem: `not found in ${source}` }) };
+        } catch (error) {
+          return { url, quote, problem: error instanceof Error ? error.message : String(error) };
+        }
+      },
+    ),
   );
 }
 
