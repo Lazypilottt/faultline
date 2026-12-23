@@ -34,6 +34,16 @@ for system in "$@"; do
     code=$?
     [ $code -eq 130 ] && exit 130
     grep -E 'VIOLATION|^error|harness problem' "runs/long-$system-$seed.log"
+    # Engines also run agents, in both styles and under the same faults.
+    if grep -q '^workloads:.*agents' "adapters/$system/adapter.yaml"; then
+      for style in naive recommended; do
+        pnpm -s faultline run --system "$system" --workload agents --style $style --faults kill \
+          --seed "$seed" --duration 5m --intensity 12 --drain-timeout 10m \
+          >"runs/long-$system-$seed-$style.log" 2>&1
+        [ $? -eq 130 ] && exit 130
+        grep -E 'VIOLATION|^error|harness problem' "runs/long-$system-$seed-$style.log"
+      done
+    fi
     seed=$((seed + 1))
     echo "$seed" >"$state"
   done
