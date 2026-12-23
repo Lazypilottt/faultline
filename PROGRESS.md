@@ -60,6 +60,20 @@
 - **Smoke runs, seed 42, 2 minutes each:** the same four fault mixes. No violations.
 - **Triage:** 13 of 965 jobs completed twice around database restarts, and 1 of 1,082 under a partition. _Documented behaviour_: pg-boss promises at-least-once delivery.
 
+## 10. Temporal adapter and workflow checkers
+
+- **Setup:** Temporal 1.29 with PostgreSQL 16 for storage, TypeScript SDK 1.28.0, three workers with pre-bundled workflow code, Start-To-Close Timeout of 10 s, default retry policy.
+- **Built:** checkers for lost workflows, completed steps that run again, activity executions and duplicate starts, each with 10,000 generated histories.
+- **Conformance:** passes.
+- **Smoke runs, seed 42, 2 minutes each:** kill, pause, partition, database restart, server kill. No violations.
+- **Triage:** 1 to 6 activities per run executed twice. _Documented behaviour_: activities are at-least-once. Under long pauses, 5 activities started after their workflow had moved on. _Documented behaviour_: the paused worker had been given them before they timed out.
+- **Fixed on the way:** the harness was too heavy. It asked about every open workflow once a second and ran Temporal at a rate that overloaded the machine. It now asks in small batches, defaults to 2 workflows per second, and records host pressure with each run so that an overloaded run says so.
+
+## 11. Shrinker and reproduction rate
+
+- **Built:** `faultline shrink` and `faultline repro`. A reproducer file holds the versions, configuration, workload, remaining faults and the command to run it.
+- **Results on schedules of 20 faults:** `ack-first-queue` went down to one kill in 11 runs, and the finding came back in 10 of 10 repeats. `no-lock-queue` went down to no faults at all in 2 runs, and came back in 10 of 10. The second is right: that queue is broken without any help.
+
 ## Needs you
 
 - Create the GitHub repository and push, so CI runs.

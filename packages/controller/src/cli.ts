@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { Command, InvalidArgumentError } from 'commander';
 import type { Report } from '@faultline/checkers';
 import { jobOptions, type JobOption, type WorkloadKind } from '@faultline/protocol';
@@ -9,6 +9,14 @@ import { conformanceProblems } from './conformance.ts';
 import { runControls } from './controls.ts';
 import { connect, sweep } from './docker.ts';
 import { checkQuotes, fetchText } from './quotes.ts';
+import {
+  defaultReproducerPath,
+  loadReproducer,
+  pickFinding,
+  reproduce,
+  shrinkRun,
+  type Reproducer,
+} from './repro.ts';
 import { run, type RunOptions } from './run.ts';
 import { errorText, parseDuration, repoRoot } from './util.ts';
 
@@ -57,7 +65,7 @@ interface RunFlags {
   faults: string;
   seed: number;
   duration: number;
-  rate: number;
+  rate?: number;
   intensity: number;
   options?: JobOption[];
   jobDuration?: number;
@@ -72,10 +80,10 @@ const toRunOptions = (f: RunFlags): RunOptions => ({
   faults: f.faults,
   seed: f.seed,
   durationMs: f.duration,
-  ratePerSec: f.rate,
   intensity: f.intensity,
   drainTimeoutMs: f.drainTimeout,
   ...(f.workload && { workload: f.workload }),
+  ...(f.rate !== undefined && { ratePerSec: f.rate }),
   ...(f.options && { options: f.options }),
   ...(f.jobDuration !== undefined && { jobDurationMs: f.jobDuration }),
   ...(f.concurrencyLimit !== undefined && { concurrencyLimit: f.concurrencyLimit }),
@@ -91,7 +99,7 @@ program
   .option('--faults <mix>', 'for example kill,pause:server,partition@10s-30s', 'none')
   .option('--seed <n>', 'seed for the workload and the fault schedule', number, 1)
   .option('--duration <time>', 'how long to run the workload', duration, 60_000)
-  .option('--rate <n>', 'jobs or workflows per second', number, 10)
+  .option('--rate <n>', 'how many to start per second (default: 10 jobs or 2 workflows)', number)
   .option('--intensity <n>', 'faults per minute', number, 6)
   .option('--options <list>', `job options to mix in: ${jobOptions.join(', ')}, or none`, jobOptionList)
   .option('--job-duration <time>', 'average length of a job or step', duration)
@@ -115,6 +123,66 @@ program
     console.log(describeReport(report));
     if (hasViolation(report)) process.exitCode = 1;
   });
+
+/** `count` runs out of `times`. A finding that never comes back is a failure. */
+async function printRate(r: Reproducer, times: number, parallel: number, signal: AbortSignal) {
+  const attempts = await reproduce(r, { times, parallel, signal, say: console.error });
+  const seen = attempts.filter((a) => a.seen).length;
+  console.log(`${r.finding} was seen in ${seen} of ${times} runs`);
+  for (const p of attempts.flatMap((a) => a.problems)) console.log(`  harness problem: ${p}`);
+  if (seen === 0) process.exitCode = 1;
+}
+
+program
+  .command('repro')
+  .description('repeat a run with the same workload and faults, and report how often a finding comes back')
+  .argument('<run>', 'run ID, run folder, or a reproducer file written by `shrink`')
+  .option('--finding <property/category>', 'which finding to look for (default: the worst one)')
+  .option('--times <n>', 'how many runs', number, 10)
+  .option('--parallel <n>', 'clusters to run at once', number, 3)
+  .action(async (target: string, flags: { finding?: string; times: number; parallel: number }) => {
+    await printRate(loadReproducer(target, flags.finding), flags.times, flags.parallel, abortable());
+  });
+
+program
+  .command('shrink')
+  .description('reduce the fault schedule of a run to the few faults that a finding needs')
+  .argument('<run>', 'run ID or folder')
+  .option('--finding <property/category>', 'which finding to keep (default: the worst one)')
+  .option(
+    '--tries <n>',
+    'runs to give each candidate, for findings that do not come back every time',
+    number,
+    1,
+  )
+  .option('--parallel <n>', 'clusters to run at once', number, 3)
+  .option('--out <file>', 'where to write the reproducer (default: reproducer.json in the run folder)')
+  .action(
+    async (target: string, flags: { finding?: string; tries: number; parallel: number; out?: string }) => {
+      const saved = loadRun(target);
+      const finding = pickFinding(checkRun(saved), flags.finding);
+      const out = resolve(flags.out ?? defaultReproducerPath(saved));
+      const result = await shrinkRun(saved, finding, {
+        ...flags,
+        out,
+        signal: abortable(),
+        say: console.error,
+      });
+      if (!result) {
+        console.log('the finding did not come back with the original faults, so there is nothing to shrink');
+        process.exitCode = 1;
+        return;
+      }
+      const { faults, runsNeeded } = result.shrunkFrom!;
+      console.log(
+        `${result.finding}: ${faults} faults reduced to ${result.schedule.length}, in ${runsNeeded} runs`,
+      );
+      for (const e of result.schedule) {
+        console.log(`  at ${e.at} ms: ${e.type} ${e.targets.join(', ')} for ${e.durationMs} ms`);
+      }
+      console.log(`${out}\n${result.command}`);
+    },
+  );
 
 program
   .command('controls')
@@ -149,7 +217,6 @@ program
           faults: 'none',
           seed: 1,
           durationMs: flags.duration,
-          ratePerSec: workload === 'jobs' ? 10 : 2,
           intensity: 0,
           drainTimeoutMs: 60_000,
         },
@@ -201,9 +268,6 @@ program
   });
 
 const planned: [string, string][] = [
-  ['shrink', 'reduce a failing fault schedule to a minimal one'],
-  ['repro', 'rerun a saved run and report how often its finding recurs'],
-  ['report', 'build the report for one system'],
   ['ci', "run a team's own workers under faults and fail on broken expectations"],
 ];
 for (const [name, description] of planned) {
