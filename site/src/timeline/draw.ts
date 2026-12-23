@@ -1,4 +1,4 @@
-import { belongsTo, type Span, type Timeline, type Tone } from './model.ts';
+import { belongsTo, laneLabel, type Span, type Timeline, type Tone } from './model.ts';
 import { firstVisible, geometry, ticks, timeLabel, type Layout, type View } from './view.ts';
 
 export type Palette = Record<
@@ -134,7 +134,7 @@ export function draw(c: Context, scene: Scene): void {
     c.fillStyle = p.rule;
     c.fillRect(0, l.tops[i]!, right, 1);
     c.fillStyle = p.ink;
-    c.fillText(lane.name, 0, l.tops[i]! + l.heights[i]! / 2);
+    c.fillText(laneLabel(lane.name), 0, l.tops[i]! + l.heights[i]! / 2);
   });
   c.fillStyle = p.rule;
   c.fillRect(0, l.height - 1, right, 1);

@@ -2,7 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type
 import { Loaded, useLoaded } from './App.tsx';
 import { readDropped } from './data.ts';
 import { draw, type Palette } from './timeline/draw.ts';
-import { belongsTo, parseRun, type Example, type RunFiles, type Timeline } from './timeline/model.ts';
+import {
+  belongsTo,
+  laneLabel,
+  parseRun,
+  type Example,
+  type RunFiles,
+  type Timeline,
+} from './timeline/model.ts';
 import { clamp, geometry, hitTest, layOut, zoom, type Hit, type View } from './timeline/view.ts';
 
 const seconds = (us: number, digits = 3) => `${(us / 1e6).toFixed(digits)} s`;
@@ -183,7 +190,8 @@ function Tooltip({
     >
       <strong>{hit.span ? hit.span.label : `${hit.fault.type} (${hit.fault.id})`}</strong>
       <span>
-        {lane[mark.lane]!.name}, {seconds(mark.from)} to {seconds(mark.to)} ({span(mark.to - mark.from)})
+        {laneLabel(lane[mark.lane]!.name)}, {seconds(mark.from)} to {seconds(mark.to)} (
+        {span(mark.to - mark.from)})
       </span>
     </div>
   );

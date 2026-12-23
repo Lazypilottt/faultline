@@ -72,6 +72,8 @@ const verbs: Partial<Record<HistoryEvent['op'], string>> = {
 const laneOrder = (name: string) =>
   name === 'requests' ? 0 : name.startsWith('worker') ? 1 : name === 'mocks' ? 3 : 2;
 
+export const laneLabel = (name: string) => (name === 'mocks' ? 'LLM, payments' : name);
+
 export function parseRun(files: RunFiles): Timeline {
   const history = parseJsonl(files.history, historyEvent);
   const ledger = parseJsonl(files.ledger, ledgerRow);
@@ -149,6 +151,7 @@ export function buildTimeline(
     const open = e.mono_end === null;
     const to = open ? (dead.get(e.worker)?.find((k) => k >= from) ?? end) : at(e.mono_end!);
     const how = open ? 'never finished' : e.outcome === 'error' ? 'failed on purpose' : 'completed';
+    const label = apiCall(e) ?? `${e.job_or_step_id} attempt ${e.attempt}: ${how}`;
     loose.push({
       node: e.worker,
       from,
@@ -157,7 +160,7 @@ export function buildTimeline(
       tone: e.outcome === 'error' ? 'failed' : e.kind === 'charge' ? 'charge' : 'done',
       attempt: e.attempt,
       open,
-      label: `${e.job_or_step_id} attempt ${e.attempt}: ${how}`,
+      label,
     });
   }
 
@@ -200,6 +203,14 @@ export function buildTimeline(
   };
 }
 
+/** What the mock LLM and payments API saw, in words. */
+function apiCall(e: EffectRow): string | undefined {
+  const time = e.attempt > 1 ? `, time ${e.attempt}` : '';
+  if (e.kind === 'llm') return `the LLM is called for ${e.job_or_step_id}${time}`;
+  if (e.kind !== 'charge') return undefined;
+  return `the customer is charged $${(Number(e.data?.amountCents) / 100).toFixed(2)}${time}`;
+}
+
 /** Faults this close to the evidence are part of the story. */
 const nearby = 2e6;
 
@@ -211,8 +222,12 @@ function tell(
   const story: Example['story'] = [];
   const finals: Example['story'] = [];
   const add = (time: number, text: string, fault = false) => story.push({ at: time, text, fault });
+  const workers = new Set<string>();
   for (const e of evidence) {
-    if ('effect_id' in e) {
+    const api = 'effect_id' in e && apiCall(e);
+    if (api) add(at(e.mono_start), api);
+    else if ('effect_id' in e) {
+      workers.add(e.worker);
       const what = `${e.job_or_step_id}, attempt ${e.attempt}`;
       add(at(e.mono_start), `${e.worker} starts ${what}`);
       if (e.mono_end === null) add(at(e.mono_start) + 1, `${e.worker} never finishes ${what}`);
@@ -233,6 +248,8 @@ function tell(
   const [from, to] = [Math.min(...times), Math.max(...times)];
   for (const b of bands) {
     if (b.from > to + nearby || b.to < from - nearby) continue;
+    // What happens to a worker that had no part in this does not matter.
+    if (b.node.startsWith('worker') && !workers.has(b.node)) continue;
     add(b.from, `${b.type} on ${b.node}`, true);
     if (b.to <= to + nearby) add(b.to, `${b.type} on ${b.node} is over`, true);
   }
