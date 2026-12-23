@@ -12,6 +12,7 @@ import {
 } from '@faultline/protocol';
 import { findAdapter, listAdapters } from './adapters.ts';
 import { checkRun, describeReport, loadRun, readGuarantees } from './check.ts';
+import { addToJobSummary, ci, ciSummary, readCiConfig } from './ci.ts';
 import { conformanceProblems } from './conformance.ts';
 import { pool, runControls } from './controls.ts';
 import { connect, sweep } from './docker.ts';
@@ -311,18 +312,19 @@ program
     console.log(removed.length === 0 ? 'nothing to remove' : `removed:\n  ${removed.join('\n  ')}`);
   });
 
-const planned: [string, string][] = [
-  ['ci', "run a team's own workers under faults and fail on broken expectations"],
-];
-for (const [name, description] of planned) {
-  program
-    .command(name)
-    .description(description)
-    .action(() => {
-      console.error(`"${name}" is planned but not built yet.`);
-      process.exitCode = 2;
-    });
-}
+program
+  .command('ci')
+  .description("run a team's own workers under faults and fail if their expectations are broken")
+  .option('--config <file>', 'what to run and what to expect', 'faultline.ci.yaml')
+  .option('--seed <n>', 'use this seed and not the one in the file', number)
+  .action(async (flags: { config: string; seed?: number }) => {
+    const config = readCiConfig(resolve(flags.config));
+    const outcome = await ci({ ...config, seed: flags.seed ?? config.seed }, abortable(), console.error);
+    const summary = ciSummary(outcome);
+    console.log(summary);
+    addToJobSummary(summary);
+    if (!outcome.ok) process.exitCode = 1;
+  });
 
 try {
   await program.parseAsync();

@@ -27,3 +27,26 @@ jobs:
         working-directory: adapters/celery
       - run: uv run pytest
         working-directory: adapters/celery
+
+  # The action from this repository, on an app that is right and on one that is broken.
+  ci-mode:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [bullmq, temporal]
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build --tag faultline-example-${{ matrix.example }} examples/${{ matrix.example }}
+      - uses: ./
+        with:
+          config: examples/${{ matrix.example }}/faultline.ci.yaml
+      - id: broken
+        uses: ./
+        continue-on-error: true
+        with:
+          config: examples/${{ matrix.example }}/faultline.broken.yaml
+      - name: The broken app must have failed, and because of what it did
+        run: |
+          test '${{ steps.broken.outcome }}' = failure
+          grep '"ok": false' runs/ci-*/findings.json

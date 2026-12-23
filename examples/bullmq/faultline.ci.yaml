@@ -1,0 +1,23 @@
+name: welcome emails
+
+services:
+  redis: { template: redis }
+
+worker:
+  image: faultline-example-bullmq
+  environment:
+    REDIS_HOST: redis
+    # Requests to the recorder stand for the real thing: /<effect>/<job id>.
+    EMAIL_URL: http://recorder:8090/email
+
+producer:
+  image: faultline-example-bullmq
+  command: node producer.js
+  environment: { REDIS_HOST: redis }
+
+faults: kill
+duration: 1m
+
+expect:
+  effects:
+    email: { atLeast: 1, atMost: 1 }

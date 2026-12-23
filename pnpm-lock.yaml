@@ -253,6 +253,18 @@ importers:
         specifier: ^7.8.0
         version: 7.8.0
 
+  packages/ci:
+    dependencies:
+      '@faultline/adapter-kit':
+        specifier: workspace:*
+        version: link:../../adapters/kit
+      '@faultline/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/controller:
     dependencies:
       '@faultline/checkers':

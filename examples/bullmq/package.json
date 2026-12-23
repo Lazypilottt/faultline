@@ -1,0 +1,9 @@
+{
+  "name": "faultline-example-bullmq",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "bullmq": "6.9.0",
+    "ioredis": "^5.0.0"
+  }
+}

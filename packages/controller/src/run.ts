@@ -15,7 +15,7 @@ import {
   type WorkloadKind,
   type WorkloadParams,
 } from '@faultline/protocol';
-import { findAdapter } from './adapters.ts';
+import { findAdapter, type Adapter } from './adapters.ts';
 import { ControlClient } from './client.ts';
 import { Cluster, type Node } from './cluster.ts';
 import { connect } from './docker.ts';
@@ -80,6 +80,7 @@ export interface RunResult {
   meta: RunMeta;
   history: HistoryEvent[];
   ledger: LedgerRow[];
+  faults: FaultEvent[];
 }
 
 export const runsDir = join(repoRoot, 'runs');
@@ -120,8 +121,8 @@ export async function run(
   options: RunOptions,
   signal?: AbortSignal,
   say: (message: string) => void = () => undefined,
+  adapter: Adapter = findAdapter(options.system),
 ): Promise<RunResult> {
-  const adapter = findAdapter(options.system);
   const kind = options.workload ?? adapter.workloads[0]!;
   if (!adapter.workloads.includes(kind)) {
     throw new Error(`${adapter.system} does not run the ${kind} workload`);
@@ -273,7 +274,7 @@ export async function run(
     writeFileSync(join(dir, 'meta.json'), `${JSON.stringify(meta, null, 2)}\n`);
     writeFileSync(join(dir, 'history.jsonl'), toJsonl(history));
     writeFileSync(join(dir, 'ledger.jsonl'), toJsonl(ledger));
-    return { dir, meta, history, ledger };
+    return { dir, meta, history, ledger, faults: schedule };
   } finally {
     await cluster.down(saveLogs ? join(dir, 'logs') : undefined);
   }

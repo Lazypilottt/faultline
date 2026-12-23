@@ -1,0 +1,38 @@
+name: orders
+
+services:
+  db: { template: postgres }
+  temporal:
+    image: temporalio/auto-setup:1.29
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_SEEDS: db
+      POSTGRES_USER: postgres
+      POSTGRES_PWD: postgres
+    port: 7233
+    healthcheck: temporal operator namespace describe default --address "$(hostname)":7233
+    dependsOn: [db]
+
+worker:
+  image: faultline-example-temporal
+  environment:
+    TEMPORAL_ADDRESS: temporal:7233
+    # Requests to the recorder stand for the real thing: /<effect>/<job id>.
+    PAYMENTS_URL: http://recorder:8090/charge
+    WAREHOUSE_URL: http://recorder:8090/ship
+
+producer:
+  image: faultline-example-temporal
+  command: node producer.js
+  environment: { TEMPORAL_ADDRESS: 'temporal:7233' }
+
+faults: kill
+duration: 1m
+# Slow enough that most kills hit a worker in the middle of a request.
+effectDuration: 1s
+
+expect:
+  effects:
+    charge: { atLeast: 1, atMost: 1 }
+    ship: { atLeast: 1, atMost: 1 }

@@ -1,0 +1,35 @@
+name: Faultline
+description: Run your own workers under faults, and fail if work is lost or done twice
+inputs:
+  config:
+    description: Path of the config file in your repository
+    default: faultline.ci.yaml
+  seed:
+    description: Use this seed and not the one in the config file
+    required: false
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 22
+    - id: run
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        CONFIG: ${{ inputs.config }}
+        SEED: ${{ inputs.seed }}
+      run: |
+        npm install --silent --prefix "$RUNNER_TEMP/faultline" pnpm@10.28.0
+        export PATH="$RUNNER_TEMP/faultline/node_modules/.bin:$PATH"
+        pnpm install --silent --frozen-lockfile
+        code=0
+        pnpm --silent faultline ci --config "$GITHUB_WORKSPACE/$CONFIG" ${SEED:+--seed "$SEED"} || code=$?
+        echo "run=$(ls -t runs 2>/dev/null | head -n 1)" >> "$GITHUB_OUTPUT"
+        exit $code
+    - if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: faultline-${{ steps.run.outputs.run }}
+        path: ${{ github.action_path }}/runs/${{ steps.run.outputs.run }}
+        if-no-files-found: ignore

@@ -122,7 +122,7 @@ export class Cluster {
     });
     this.#files = [
       join(repoRoot, 'clusters/common.yaml'),
-      ...[options.adapter.compose, ...overlays].map((f) => join(options.adapter.dir, f)),
+      ...[options.adapter.compose, ...overlays].map((f) => resolve(options.adapter.dir, f)),
     ];
   }
 
@@ -210,11 +210,15 @@ export class Cluster {
   async images(): Promise<Record<string, { image: string; id: string; digests: string[] }>> {
     const out: Record<string, { image: string; id: string; digests: string[] }> = {};
     for (const c of await this.docker.listContainers({ all: true, filters: byRun(this.runId) })) {
-      const image = await this.docker.getImage(c.ImageID).inspect();
+      // An image can be gone while its container still runs, if someone built the same tag again.
+      const image = await this.docker
+        .getImage(c.ImageID)
+        .inspect()
+        .catch(() => undefined);
       out[c.Labels[serviceLabel] ?? c.Id] = {
         image: c.Image,
         id: c.ImageID,
-        digests: image.RepoDigests ?? [],
+        digests: image?.RepoDigests ?? [],
       };
     }
     return out;

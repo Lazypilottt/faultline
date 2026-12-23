@@ -22,9 +22,7 @@ export function guaranteesFor(system: string): Guarantees | undefined {
   return existsSync(path) ? readGuarantees(path) : undefined;
 }
 
-export interface SavedRun extends RunResult {
-  faults: z.infer<typeof faultEvent>[];
-}
+export type SavedRun = RunResult;
 
 /** Load a run by ID or by folder. */
 export function loadRun(idOrDir: string): SavedRun {

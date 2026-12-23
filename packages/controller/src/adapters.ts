@@ -12,6 +12,8 @@ const manifest = z.strictObject({
   /** A positive control: broken on purpose, in a way that this checker must catch. */
   control: z.strictObject({ caughtBy: z.enum(propertyNames), faults: z.string() }).optional(),
   runtime: z.enum(['node', 'python']).default('node'),
+  /** Another base image, for a system whose adapter containers are never faulted. */
+  base: z.string().optional(),
   workloads: z.array(z.enum(workloadKinds)).min(1),
   compose: z.string(),
   /** Extra compose files for other topologies, by name. */

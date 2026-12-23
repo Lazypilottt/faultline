@@ -131,7 +131,7 @@ async function buildImage(docker: Docker, adapter: Adapter): Promise<string> {
     await dockerBuild(tag, `${dir}/Dockerfile`, '.', proxyArgs());
     return tag;
   }
-  const base = await nodeBase(docker);
+  const base = adapter.base ?? (await nodeBase(docker));
   mkdirSync(join(repoRoot, '.build'), { recursive: true });
   const context = mkdtempSync(join(repoRoot, '.build', `${adapter.system}-`));
   try {
