@@ -94,7 +94,8 @@
 - **Built:** adapters and guarantee files for Celery, DBOS, Graphile Worker, Hatchet, Inngest and Restate, and a Python kit. All quotes are confirmed against the source of the documentation.
 - **Conformance:** passes for every system and workload.
 - **Smoke runs, seed 42, 2 minutes each:** kill, pause for 35 to 45 s, partition for 20 to 45 s, database restart, and a killed server where there is one. BullMQ, pg-boss and Temporal were repeated with the final harness.
-- **Triage:** see `reports/<system>/triage.yaml`. Some findings are not in there, because they need your decision first. See **Needs you**.
+- **Triage:** see `reports/<system>/triage.yaml`. It leaves out findings that may break a claim.
+- **Reported on 23 December 2026:** [celery/celery#11308](https://github.com/celery/celery/issues/11308), a worker that quits when it reconnects to RabbitMQ, and a comment on [inngest/inngest#5335](https://github.com/inngest/inngest/issues/5335), events that are lost while the server starts. Both went straight to the public issue trackers. Neither is a security problem, and other people had already reported most of the second one.
 - **Harness bugs, found here:** DBOS workflows seemed to be stuck. A stopped container had taken the database's name out of Docker's DNS, which no real crash does. Databases and servers now keep their container while they are down. Inngest seemed to lose its first workflows, but they had been sent before its workers were registered.
 - **Looked at twice:** 47 of 240 Hatchet workflows had not started five minutes after a partition. In a second run that waited for over an hour, all of them finished once their execution timeout had passed. _Documented behaviour._
 - **Built from source here:** Hatchet's server images, because the build machine cannot reach GitHub's container registry. They come from the tag v0.126.5. With `FAULTLINE_HATCHET_IMAGES` unset, the official images are used, and that has not been tried.
@@ -131,7 +132,7 @@
 
 In this order:
 
-1. **Decide about the suspected violations.** `private/disclosures/` has two folders, each with a report and a script that reproduces the problem. Git ignores them, so copy them somewhere safe. Read them, decide whether you agree, and contact the maintainers in private. Do not open public issues. Both reports also say what speaks against calling it a violation.
+1. **Follow the two reports**, [celery/celery#11308](https://github.com/celery/celery/issues/11308) and [inngest/inngest#5335](https://github.com/inngest/inngest/issues/5335), and answer questions. What the maintainers say decides how the findings are classed in `reports/celery/triage.yaml` and `reports/inngest/triage.yaml`. The report on Inngest must credit the people who found the rest of #5335.
 2. **Push the tags** `v0.1.0`, `v0.2.0` and `v1.0.0`. The branch is on GitHub and CI passes, but the tags are not there yet, and `docs/ci-mode.md` refers to `v1.0.0`.
 3. **Turn on private vulnerability reporting**, which `SECURITY.md` refers to: Settings, Advanced Security.
 4. **Turn on GitHub Pages:** Settings, Pages, Source: "GitHub Actions". The site is then built on every push to `main` that changes it. Until then, the Site workflow fails in its last step.
