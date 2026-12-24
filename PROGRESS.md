@@ -124,6 +124,7 @@
 
 - **Done:** README, contribution guide, security policy, changelog and version 1.0.0.
 - **Drafted for you:** a launch article in `docs/blog-draft.md`, which git ignores because it has numbers that the maintainers have not seen, and a [script for the demo video](docs/demo-script.md).
+- **In the README:** two short recordings and four screenshots. The only findings in them are those of our own queue with the planted bug. The terminal output is from a real run. The waiting is sped up, and the colours and the typing were added.
 - **Positive controls, 10 seeds each:** both caught on 10 of 10 runs, with 23 lost jobs and 245 duplicates per run (median). Ten Echo runs, which cover every kind of fault, showed no violations.
 - **Fixed in the final review:** git ignored the published histories, because the pattern for local runs matched them too. Links in the reports of our own queues were broken. Timelines listed faults on workers that had nothing to do with the story. A finding that breaks no claim was explained with "undefined", and the test had skipped that case.
 - **Not done, because it is yours to do:** publishing anything, and everything in the list below.
@@ -140,7 +141,7 @@ In this order:
 6. **Send the drafts to the maintainers** and give them time, 90 days by default. Their answer goes into `response` in `reports/<system>/triage.yaml`.
 7. **Publish**, one system at a time, once you are happy: `pnpm faultline publish --system <name>`, then commit. Until then the site says "in review".
 8. **Try Hatchet's official images.** Here they were built from source.
-9. **Record the demo video**, and post the article when the reports are out.
+9. **Record the demo video** with your voice, if you want one. Two short silent ones are in the README already. Then post the article when the reports are out.
 10. **Optional:** a run against a real LLM, with your key and a budget. This is not built. Offering `faultline ci` to a few open-source projects as pull requests.
 
 ## Blocked

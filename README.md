@@ -2,13 +2,25 @@
 
 What happens to your jobs when a worker dies halfway? Faultline finds out. It runs a job queue or workflow engine in a small Docker cluster, breaks things on purpose, records everything that happens, and checks it against what the system's own documentation promises. The idea comes from [Jepsen](https://jepsen.io).
 
-![A run in the timeline viewer: a worker is killed just after it took a job, and nobody ever finishes that job](docs/images/timeline.png)
+[![Screen recording: from the results grid to one lost job in the timeline viewer](docs/images/demo.gif)](docs/images/demo.mp4)
 
-_A queue with a planted bug. It marks job-127 as done before running it. Then its worker is killed, and the job is gone._
-
-![The results grid: one row per system, one column per property](docs/images/results.png)
+_From the results to a single lost job. The queue has a planted bug: it marks job-127 as done before running it. Then its worker is killed, and the job is gone. ([MP4](docs/images/demo.mp4), 21 seconds)_
 
 > **Status:** v1.0. Nine systems have been through short runs. **No report about any of them has been published yet**: the maintainers see it first. Until then their cells say "in review".
+
+## See it work
+
+One command starts the queue, breaks things eight times and finds 15 lost jobs. A second one finds out which of the eight faults it takes: a single killed worker.
+
+[![Terminal recording: a run finds 15 lost jobs, and shrink reduces 8 faults to 1](docs/images/terminal.gif)](docs/images/terminal.mp4)
+
+_A real recording, with the waiting sped up. ([MP4](docs/images/terminal.mp4), 26 seconds)_
+
+| The whole run                                                                                                                             | The report                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| ![Timeline of a whole run: three workers, their jobs in blue, and six kills in red](docs/images/run.png)                                  | ![Part of a report: how often jobs were lost, why, and what happened to one of them](docs/images/report.png) |
+| **One lost job**                                                                                                                          | **The results**                                                                                              |
+| ![A run in the timeline viewer: a worker is killed just after it took a job, and nobody ever finishes that job](docs/images/timeline.png) | ![The results grid: one row per system, one column per property](docs/images/results.png)                    |
 
 ## Quick start
 
