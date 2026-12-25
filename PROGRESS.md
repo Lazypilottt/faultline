@@ -115,7 +115,7 @@
 
 ## 17. The site and the timeline viewer
 
-- **Built:** the site in `site/`, the timeline viewer, `faultline publish` and a workflow for GitHub Pages.
+- **Built:** the site in `site/`, the timeline viewer and `faultline publish`. The site is not deployed anywhere; `pnpm site:build` builds it into `site/dist`.
 - **What is public:** only what is committed in `reports/`. So far that is Echo and the two planted bugs. All nine third-party systems are shown as "in review".
 - **Speed:** a history of 120,001 events opens in 0.6 s, and hovering, zooming and dragging stay at 60 frames per second in headless Chromium.
 - **Yours to judge:** how it looks. `pnpm site:dev` starts it.
@@ -136,13 +136,12 @@ In this order:
 1. **Follow the two reports**, [celery/celery#11308](https://github.com/celery/celery/issues/11308) and [inngest/inngest#5335](https://github.com/inngest/inngest/issues/5335), and answer questions. What the maintainers say decides how the findings are classed in `reports/celery/triage.yaml` and `reports/inngest/triage.yaml`. The report on Inngest must credit the people who found the rest of #5335.
 2. **Push the tags** `v0.1.0`, `v0.2.0` and `v1.0.0`. The branch is on GitHub and CI passes, but the tags are not there yet, and `docs/ci-mode.md` refers to `v1.0.0`.
 3. **Turn on private vulnerability reporting**, which `SECURITY.md` refers to: Settings, Advanced Security.
-4. **Turn on GitHub Pages:** Settings, Pages, Source: "GitHub Actions". The site is then built on every push to `main` that changes it. Until then, the Site workflow fails in its last step.
-5. **Run the long runs** on a machine that does nothing else, three hours per system: `scripts/long-runs.sh 3 bullmq celery dbos graphile-worker hatchet inngest pg-boss restate temporal`. It writes the drafts anew. Until then they rest on two-minute runs, which is not enough to publish.
-6. **Send the drafts to the maintainers** and give them time, 90 days by default. Their answer goes into `response` in `reports/<system>/triage.yaml`.
-7. **Publish**, one system at a time, once you are happy: `pnpm faultline publish --system <name>`, then commit. Until then the site says "in review".
-8. **Try Hatchet's official images.** Here they were built from source.
-9. **Record the demo video** with your voice, if you want one. Two short silent ones are in the README already. Then post the article when the reports are out.
-10. **Optional:** a run against a real LLM, with your key and a budget. This is not built. Offering `faultline ci` to a few open-source projects as pull requests.
+4. **Run the long runs** on a machine that does nothing else, three hours per system: `scripts/long-runs.sh 3 bullmq celery dbos graphile-worker hatchet inngest pg-boss restate temporal`. It writes the drafts anew. Until then they rest on two-minute runs, which is not enough to publish.
+5. **Send the drafts to the maintainers** and give them time, 90 days by default. Their answer goes into `response` in `reports/<system>/triage.yaml`.
+6. **Publish**, one system at a time, once you are happy: `pnpm faultline publish --system <name>`, then commit. Until then the site says "in review".
+7. **Try Hatchet's official images.** Here they were built from source.
+8. **Record the demo video** with your voice, if you want one. Two short silent ones are in the README already. Then post the article when the reports are out.
+9. **Optional:** a run against a real LLM, with your key and a budget. This is not built. Offering `faultline ci` to a few open-source projects as pull requests.
 
 ## Blocked
 
